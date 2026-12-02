@@ -88,6 +88,7 @@ test('a student answers an assigned exercise and the teacher reviews it', async 
   await page.getByRole('button', { name: 'Check my answers' }).click();
 
   await expect(page.getByText('Checked! Your teacher will look at the open answers.')).toBeVisible();
+  const attemptPath = new URL(page.url()).pathname;
   await expect(page.getByText('Polish uses one form for both.')).toBeVisible();
   await expect(page.getByText('Wrong')).toBeVisible();
   await info.attach('student-result', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
@@ -99,7 +100,9 @@ test('a student answers an assigned exercise and the teacher reviews it', async 
   await page.getByRole('button', { name: 'Sign out' }).click();
   await signIn(page, teacherKey);
   await page.getByRole('link', { name: /^Review/ }).click();
-  await page.getByRole('link', { name: 'Review', exact: true }).first().click();
+  // Other runs may have attempts waiting too: find this one in the queue, then open it.
+  await expect(page.locator(`a[href="${attemptPath}"]`).first()).toBeVisible();
+  await page.goto(attemptPath);
   await page.getByRole('button', { name: '✓ Correct' }).nth(2).click();
   await page.getByRole('button', { name: 'Save review' }).click();
   await expect(page.getByText('Reviewed. The assignment is complete.')).toBeVisible();

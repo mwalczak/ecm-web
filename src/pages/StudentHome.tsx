@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { api, unwrap, type Assignment } from '../api/client';
-import { ProgressSummary } from '../components/StudentProgress';
 import { CategoryPath, DueBadge, Empty, LevelBadge, Loaded, PageHead, StatusBadge } from '../components/ui';
 import { formatDate } from '../format';
 import { useMe } from '../session';
@@ -17,10 +16,6 @@ export function StudentHome() {
     queryKey: ['assignments', 'me', 'completed'],
     queryFn: () =>
       unwrap(api.GET('/v1/assignments', { params: { query: { student: 'me', status: 'completed', limit: 10 } } })),
-  });
-  const progress = useQuery({
-    queryKey: ['progress', 'me'],
-    queryFn: () => unwrap(api.GET('/v1/students/{id}/progress', { params: { path: { id: 'me' } } })),
   });
   return (
     <div className="stack">
@@ -46,10 +41,6 @@ export function StudentHome() {
             )
           }
         </Loaded>
-      </section>
-      <section>
-        <h2 style={{ marginBottom: 12 }}>Your progress</h2>
-        <Loaded query={progress}>{(p) => <ProgressSummary progress={p} />}</Loaded>
       </section>
       <section className="card">
         <h2>Recently done</h2>
