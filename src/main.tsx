@@ -1,0 +1,69 @@
+import './fonts';
+import './styles.css';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { createBrowserRouter, Link, RouterProvider } from 'react-router-dom';
+import { Shell } from './components/Shell';
+import { ToastProvider } from './components/Toast';
+import { Empty } from './components/ui';
+import { AttemptPage } from './pages/AttemptPage';
+import { CategoriesPage } from './pages/CategoriesPage';
+import { EditExercisePage, NewExercisePage } from './pages/ExerciseFormPage';
+import { ExercisePage } from './pages/ExercisePage';
+import { ExercisesPage } from './pages/ExercisesPage';
+import { LoginPage } from './pages/LoginPage';
+import { ProfilePage } from './pages/ProfilePage';
+import { ProgressPage } from './pages/ProgressPage';
+import { ReviewPage } from './pages/ReviewPage';
+import { StudentHome } from './pages/StudentHome';
+import { StudentPage } from './pages/StudentPage';
+import { StudentsPage } from './pages/StudentsPage';
+import { TeacherHome } from './pages/TeacherHome';
+import { createQueryClient } from './query';
+import { useIsTeacher } from './session';
+
+function Home() {
+  return useIsTeacher() ? <TeacherHome /> : <StudentHome />;
+}
+
+function NotFound() {
+  return (
+    <Empty>
+      This page doesn’t exist. <Link to="/">Go home</Link>
+    </Empty>
+  );
+}
+
+const router = createBrowserRouter([
+  { path: '/login', element: <LoginPage /> },
+  {
+    element: <Shell />,
+    children: [
+      { path: '/', element: <Home /> },
+      { path: '/exercises', element: <ExercisesPage /> },
+      { path: '/exercises/new', element: <NewExercisePage /> },
+      { path: '/exercises/:id', element: <ExercisePage /> },
+      { path: '/exercises/:id/edit', element: <EditExercisePage /> },
+      { path: '/attempts/:id', element: <AttemptPage /> },
+      { path: '/progress', element: <ProgressPage /> },
+      { path: '/profile', element: <ProfilePage /> },
+      // Teachers.
+      { path: '/students', element: <StudentsPage /> },
+      { path: '/students/:id', element: <StudentPage /> },
+      { path: '/categories', element: <CategoriesPage /> },
+      { path: '/review', element: <ReviewPage /> },
+      { path: '*', element: <NotFound /> },
+    ],
+  },
+]);
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <QueryClientProvider client={createQueryClient()}>
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
+    </QueryClientProvider>
+  </StrictMode>,
+);

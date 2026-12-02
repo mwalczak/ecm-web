@@ -1,0 +1,116 @@
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+
+// Runs against a local API: TEACHER_KEY is a teacher's key (`ecm create-key you@example.com --teacher`).
+// Each run makes its own category, exercise and student, so it can run again on the same database.
+
+const teacherKey = process.env.TEACHER_KEY ?? '';
+const run = Date.now().toString(36);
+
+async function call(request: APIRequestContext, method: string, path: string, key: string, data?: unknown) {
+  const response = await request.fetch(`/api${path}`, {
+    method,
+    data,
+    headers: { authorization: `Bearer ${key}` },
+  });
+  expect(response.ok(), `${method} ${path}: ${await response.text()}`).toBeTruthy();
+  return response.status() === 204 ? null : response.json();
+}
+
+async function signIn(page: Page, key: string) {
+  await page.goto('/login');
+  await page.getByLabel('Your key').fill(key);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+}
+
+const errors: string[] = [];
+test.beforeEach(({ page }) => {
+  errors.length = 0;
+  page.on('pageerror', (e) => errors.push(e.message));
+});
+test.afterEach(() => expect(errors, 'no errors in the page').toEqual([]));
+
+test('a student answers an assigned exercise and the teacher reviews it', async ({ page, request }, info) => {
+  test.skip(!teacherKey, 'set TEACHER_KEY');
+  const slug = `e2e-${run}-${info.project.name}`;
+  await call(request, 'POST', '/v1/categories', teacherKey, { name: `Grammar ${slug}`, slug });
+  const student = await call(request, 'POST', '/v1/students', teacherKey, {
+    email: `${slug}@example.com`,
+    name: 'Ola',
+    level: 'C1',
+    native_language: 'pl',
+    send_key: false,
+  });
+  const { key: studentKey } = await call(request, 'POST', `/v1/students/${student.id}/keys`, teacherKey, {
+    name: 'e2e',
+  });
+  await call(request, 'POST', '/v1/exercises', teacherKey, {
+    category: slug,
+    level: 'C1',
+    title: `Mixed conditionals ${run}`,
+    l1: 'pl',
+    items: [
+      {
+        type: 'multiple_choice',
+        skill: 'mixed-conditional',
+        prompt: 'If I ___ the job, I would be in Berlin now.',
+        options: [{ text: 'took' }, { text: 'had taken' }, { text: 'would take' }],
+        correct_option_id: 'b',
+        hint: 'The if-part is about the past.',
+        explanation: 'Past condition: had + past participle.',
+        l1_note: 'Polish uses one form for both.',
+      },
+      {
+        type: 'gap_fill',
+        skill: 'mixed-conditional',
+        prompt: 'If she ___ (not miss) the train, she would be here.',
+        answers: ["hadn't missed", 'had not missed'],
+      },
+      { type: 'open', prompt: 'Write about a past decision that still affects you.' },
+    ],
+    assign_to: [student.id],
+    due_on: new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10),
+    note: 'Before Thursday',
+  });
+
+  // The student signs in, finds the exercise and answers it.
+  await signIn(page, studentKey);
+  await expect(page.getByRole('heading', { name: 'Hello, Ola!' })).toBeVisible();
+  await page
+    .getByRole('link', { name: `Mixed conditionals ${run}` })
+    .first()
+    .click();
+  await page.getByRole('button', { name: 'Show a hint' }).click();
+  await expect(page.getByText('The if-part is about the past.')).toBeVisible();
+  await page.getByRole('radio', { name: /would take/ }).click();
+  await page.getByRole('textbox').first().fill('Hadn’t missed');
+  await page.getByRole('textbox').nth(1).fill("If I hadn't moved, I would be poorer.");
+  await info.attach('student-exercise', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
+  await page.getByRole('button', { name: 'Check my answers' }).click();
+
+  await expect(page.getByText('Checked! Your teacher will look at the open answers.')).toBeVisible();
+  await expect(page.getByText('Polish uses one form for both.')).toBeVisible();
+  await expect(page.getByText('Wrong')).toBeVisible();
+  await info.attach('student-result', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
+
+  await page.getByRole('link', { name: 'Progress' }).click();
+  await expect(page.getByText('Mixed conditional', { exact: true }).first()).toBeVisible();
+
+  // The teacher reviews the open answer.
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await signIn(page, teacherKey);
+  await page.getByRole('link', { name: /^Review/ }).click();
+  await page.getByRole('link', { name: 'Review', exact: true }).first().click();
+  await page.getByRole('button', { name: '✓ Correct' }).nth(2).click();
+  await page.getByRole('button', { name: 'Save review' }).click();
+  await expect(page.getByText('Reviewed. The assignment is complete.')).toBeVisible();
+  await info.attach('teacher-review', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
+
+  await page.goto(`/students/${student.id}`);
+  await expect(page.getByRole('heading', { name: /Ola/ })).toBeVisible();
+  await info.attach('teacher-student', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
+});
+
+test('signing in with a wrong key explains why', async ({ page }) => {
+  await signIn(page, 'ecm_u_wrong');
+  await expect(page.getByText('Your key is not valid any more. Sign in again.')).toBeVisible();
+});

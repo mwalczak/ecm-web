@@ -1,0 +1,80 @@
+import { useState } from 'react';
+import type { Item } from '../api/client';
+
+/** One item to answer: options to pick, a gap to fill, or a free answer. */
+export function ItemAnswer({
+  item,
+  index,
+  value,
+  onChange,
+}: {
+  item: Item;
+  index: number;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const [showHint, setShowHint] = useState(false);
+  const id = `item-${item.id}`;
+  return (
+    <div className="item" id={id}>
+      <div className="item-head">
+        <span className="item-no">{index + 1}</span>
+        <p className="prompt" id={`${id}-prompt`}>
+          {item.prompt}
+        </p>
+      </div>
+      <div className="item-body">
+        {item.type === 'multiple_choice' && (
+          <div className="options" role="radiogroup" aria-labelledby={`${id}-prompt`}>
+            {(item.options ?? []).map((o) => (
+              <button
+                key={o.id}
+                type="button"
+                role="radio"
+                aria-checked={value === o.id}
+                className={`option${value === o.id ? ' selected' : ''}`}
+                onClick={() => onChange(o.id)}
+              >
+                <span className="key">{o.id}</span>
+                {o.text}
+              </button>
+            ))}
+          </div>
+        )}
+        {item.type === 'gap_fill' && (
+          <input
+            type="text"
+            aria-labelledby={`${id}-prompt`}
+            placeholder="Your answer"
+            autoComplete="off"
+            spellCheck={false}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            style={{ maxWidth: 420 }}
+          />
+        )}
+        {item.type === 'open' && (
+          <textarea
+            aria-labelledby={`${id}-prompt`}
+            placeholder="Write your answer"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+          />
+        )}
+        {item.hint &&
+          (showHint ? (
+            <div className="hint-box">💡 {item.hint}</div>
+          ) : (
+            <button
+              type="button"
+              className="link-btn small"
+              onClick={() => setShowHint(true)}
+              style={{ justifySelf: 'start' }}
+            >
+              Show a hint
+            </button>
+          ))}
+      </div>
+    </div>
+  );
+}

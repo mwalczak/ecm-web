@@ -1,0 +1,50 @@
+# Rendered by the nginx image's entrypoint (envsubst) at start-up.
+# The browser talks only to this host: /api/* is proxied to the ECM API, so no CORS is needed.
+server {
+    listen 8080;
+    server_name _;
+    root /usr/share/nginx/html;
+    server_tokens off;
+
+    # Quiz files for import can be a few MB (the API accepts up to 16 MB there).
+    client_max_body_size 16m;
+
+    # Resolve the API's name per request (via a variable), so nginx starts even before the API exists.
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=30s ipv6=off;
+    set $api ${API_UPSTREAM};
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    add_header Cache-Control no-cache always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    # media-src https: lets listening exercises play recordings hosted elsewhere (an exercise's media_url).
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' https:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" always;
+
+    location /api/ {
+        rewrite ^/api/(.*)$ /$1 break;
+        proxy_pass $api;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # Any add_header here replaces the server-level ones.
+        add_header X-Content-Type-Options nosniff always;
+    }
+
+    # Hashed file names: cache forever (no `always`, so a 404 is not cached).
+    location /assets/ {
+        try_files $uri =404;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        add_header X-Content-Type-Options nosniff always;
+    }
+
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    location / {
+        try_files $uri /index.html;
+    }
+}

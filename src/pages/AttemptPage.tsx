@@ -1,0 +1,164 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { api, unwrap, type Answer, type Attempt } from '../api/client';
+import { AnswerResult } from '../components/AnswerResult';
+import { useToast } from '../components/Toast';
+import { BackLink, Loaded, PageHead, ScoreRing, ScoreText } from '../components/ui';
+import { formatDate } from '../format';
+import { useIsTeacher } from '../session';
+
+export function AttemptPage() {
+  const { id = '' } = useParams();
+  const attempt = useQuery({
+    queryKey: ['attempt', id],
+    queryFn: () => unwrap(api.GET('/v1/attempts/{id}', { params: { path: { id } } })),
+  });
+  return <Loaded query={attempt}>{(a) => <AttemptView attempt={a} />}</Loaded>;
+}
+
+function AttemptView({ attempt }: { attempt: Attempt }) {
+  const teacher = useIsTeacher();
+  const exercise = useQuery({
+    queryKey: ['exercise', attempt.exercise_id],
+    queryFn: () => unwrap(api.GET('/v1/exercises/{id}', { params: { path: { id: attempt.exercise_id } } })),
+  });
+  const { score } = attempt;
+  const headline =
+    score.pending > 0
+      ? 'Checked! Your teacher will look at the open answers.'
+      : score.correct === score.total
+        ? 'Perfect score!'
+        : score.correct / Math.max(score.total, 1) >= 0.8
+          ? 'Great work!'
+          : 'Done. Go through the mistakes below.';
+  return (
+    <div className="stack">
+      <div>
+        <BackLink to={teacher ? `/students/${attempt.student.id}` : '/'}>
+          {teacher ? (attempt.student.name ?? 'Student') : 'My lessons'}
+        </BackLink>
+        <PageHead
+          title={attempt.exercise_title}
+          sub={`${teacher ? `${attempt.student.name ?? 'Student'} · ` : ''}Submitted ${formatDate(attempt.created_at)}`}
+          actions={
+            !teacher && (
+              <Link className="btn ghost" to={`/exercises/${attempt.exercise_id}`}>
+                Try again
+              </Link>
+            )
+          }
+        />
+      </div>
+      <section className="card row" style={{ gap: 20 }}>
+        <ScoreRing score={score} />
+        <div className="stack" style={{ gap: 4 }}>
+          <h2>{teacher ? 'Score' : headline}</h2>
+          <ScoreText score={score} />
+          {attempt.feedback && (
+            <p className="note feedback" style={{ marginTop: 8 }}>
+              {attempt.feedback}
+            </p>
+          )}
+        </div>
+      </section>
+      {teacher ? (
+        <ReviewForm attempt={attempt} l1={exercise.data?.l1} />
+      ) : (
+        attempt.answers.map((a, i) => <AnswerResult key={a.item_id} answer={a} index={i} l1={exercise.data?.l1} />)
+      )}
+    </div>
+  );
+}
+
+type Review = { correct?: boolean; feedback?: string };
+
+/** The teacher grades open answers, overrides automatic grades and comments. */
+function ReviewForm({ attempt, l1 }: { attempt: Attempt; l1?: string | null }) {
+  const [reviews, setReviews] = useState<Record<string, Review>>({});
+  const [feedback, setFeedback] = useState(attempt.feedback ?? '');
+  const toast = useToast();
+  const client = useQueryClient();
+  const save = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.PATCH('/v1/attempts/{id}', {
+          params: { path: { id: attempt.id } },
+          body: {
+            feedback,
+            answers: Object.entries(reviews).map(([item_id, r]) => ({ item_id, ...r })),
+          },
+        }),
+      ),
+    onSuccess: (updated) => {
+      client.setQueryData(['attempt', attempt.id], updated);
+      client.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'attempt' });
+      setReviews({});
+      toast.ok(updated.score.pending ? 'Saved' : 'Reviewed. The assignment is complete.');
+    },
+    onError: toast.fail,
+  });
+  const set = (itemId: string, r: Review) => setReviews((all) => ({ ...all, [itemId]: { ...all[itemId], ...r } }));
+  const shown = (a: Answer): Answer => {
+    const r = reviews[a.item_id];
+    return r ? { ...a, correct: r.correct ?? a.correct, feedback: r.feedback ?? a.feedback } : a;
+  };
+  return (
+    <>
+      {attempt.answers.map((a, i) => {
+        const answer = shown(a);
+        return (
+          <AnswerResult
+            key={a.item_id}
+            answer={answer}
+            index={i}
+            l1={l1}
+            actions={
+              <div className="row" style={{ alignItems: 'flex-start' }}>
+                <div className="row" style={{ gap: 6 }}>
+                  <button
+                    type="button"
+                    className={`btn small ${answer.correct === true ? '' : 'ghost'}`}
+                    onClick={() => set(a.item_id, { correct: true })}
+                  >
+                    ✓ Correct
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn small ${answer.correct === false ? 'accent' : 'ghost'}`}
+                    onClick={() => set(a.item_id, { correct: false })}
+                  >
+                    ✗ Wrong
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  placeholder="Comment on this answer"
+                  aria-label={`Comment on answer ${i + 1}`}
+                  value={reviews[a.item_id]?.feedback ?? a.feedback ?? ''}
+                  onChange={(e) => set(a.item_id, { feedback: e.target.value })}
+                  style={{ flex: 1, minWidth: 200 }}
+                />
+              </div>
+            }
+          />
+        );
+      })}
+      <section className="card">
+        <label className="field">
+          <span>Comment for the student</span>
+          <textarea
+            value={feedback}
+            onChange={(e) => setFeedback(e.target.value)}
+            placeholder="What went well, what to practise"
+          />
+        </label>
+        <div className="form-actions">
+          <button className="btn accent" onClick={() => save.mutate()} disabled={save.isPending}>
+            {save.isPending ? 'Saving…' : 'Save review'}
+          </button>
+        </div>
+      </section>
+    </>
+  );
+}

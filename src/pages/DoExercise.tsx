@@ -1,0 +1,78 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { api, unwrap, type Exercise } from '../api/client';
+import { ItemAnswer } from '../components/ItemAnswer';
+import { useToast } from '../components/Toast';
+import { BackLink, CategoryPath, LevelBadge, PageHead } from '../components/ui';
+
+/** A student answers an exercise. */
+export function DoExercise({ exercise }: { exercise: Exercise }) {
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const navigate = useNavigate();
+  const toast = useToast();
+  const client = useQueryClient();
+  const answered = exercise.items.filter((i) => answers[i.id]?.trim()).length;
+  const submit = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST('/v1/exercises/{id}/attempts', {
+          params: { path: { id: exercise.id } },
+          body: { answers: Object.entries(answers).map(([item_id, answer]) => ({ item_id, answer })) },
+        }),
+      ),
+    onSuccess: (attempt) => {
+      client.invalidateQueries();
+      navigate(`/attempts/${attempt.id}`);
+    },
+    onError: toast.fail,
+  });
+
+  function send() {
+    const missing = exercise.items.length - answered;
+    if (missing > 0 && !confirm(`${missing} unanswered. Unanswered questions count as wrong. Submit anyway?`)) return;
+    submit.mutate();
+  }
+
+  return (
+    <div className="stack">
+      <div>
+        <BackLink to="/">My lessons</BackLink>
+        <PageHead
+          title={exercise.title}
+          sub={
+            <span className="row" style={{ gap: 8 }}>
+              <CategoryPath category={exercise.category} />
+              <LevelBadge level={exercise.level} max={exercise.level_max} />
+            </span>
+          }
+        />
+        {exercise.description && <p>{exercise.description}</p>}
+      </div>
+      {exercise.media_url && (
+        <audio controls src={exercise.media_url} style={{ width: '100%' }}>
+          <a href={exercise.media_url}>Open the recording</a>
+        </audio>
+      )}
+      {exercise.passage && <div className="passage">{exercise.passage}</div>}
+      {exercise.items.map((item, i) => (
+        <ItemAnswer
+          key={item.id}
+          item={item}
+          index={i}
+          value={answers[item.id] ?? ''}
+          onChange={(v) => setAnswers((a) => ({ ...a, [item.id]: v }))}
+        />
+      ))}
+      <div className="submit-bar">
+        <span className="muted">
+          {answered} of {exercise.items.length} answered
+        </span>
+        <span className="spacer" />
+        <button className="btn accent" onClick={send} disabled={submit.isPending}>
+          {submit.isPending ? 'Checking…' : 'Check my answers'}
+        </button>
+      </div>
+    </div>
+  );
+}
