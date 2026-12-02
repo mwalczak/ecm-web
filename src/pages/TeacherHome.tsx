@@ -107,7 +107,7 @@ export function TeacherHome() {
                     <tr>
                       <th>Student</th>
                       <th>Exercise</th>
-                      <th>Status</th>
+                      <th className="hide-sm">Status</th>
                       <th>Due</th>
                     </tr>
                   </thead>
@@ -121,7 +121,7 @@ export function TeacherHome() {
                           <Link to={`/exercises/${a.exercise.id}`}>{a.exercise.title}</Link>{' '}
                           <LevelBadge level={a.exercise.level} max={a.exercise.level_max} />
                         </td>
-                        <td>
+                        <td className="hide-sm">
                           <StatusBadge status={a.status} />
                         </td>
                         <td>{a.due_on ? <DueBadge dueOn={a.due_on} /> : <span className="muted">–</span>}</td>

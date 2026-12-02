@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { api, unwrap } from '../api/client';
 import { displayName } from '../format';
@@ -22,22 +23,7 @@ export function Shell() {
   const teacher = me.data.role === 'teacher';
   return (
     <>
-      <header className="header">
-        <div className="header-inner">
-          <NavLink to="/" className="brand" aria-label="Connect English Method: home">
-            <img src="/logo.png" alt="Connect English Method" width={54} height={42} />
-          </NavLink>
-          <nav className="nav" aria-label="Main">
-            {teacher ? <TeacherNav /> : <StudentNav />}
-          </nav>
-          <div className="who">
-            <NavLink to="/profile">{displayName(me.data)}</NavLink>
-            <button className="link-btn" onClick={() => void signOut()}>
-              Sign out
-            </button>
-          </div>
-        </div>
-      </header>
+      <Header teacher={teacher} name={displayName(me.data)} />
       <main className="main">
         <Outlet />
       </main>
@@ -45,13 +31,79 @@ export function Shell() {
   );
 }
 
-function TeacherNav() {
-  // The review queue's size, so waiting answers are noticed.
+/** The review queue's size, so waiting answers are noticed. */
+function useWaiting(enabled: boolean): number {
   const pending = useQuery({
     queryKey: ['attempts', { pending: true }],
     queryFn: () => unwrap(api.GET('/v1/attempts', { params: { query: { pending: true, limit: 100 } } })),
+    enabled,
   });
-  const waiting = pending.data?.items.length ?? 0;
+  return pending.data?.items.length ?? 0;
+}
+
+/**
+ * On wide screens: logo, the menu as tabs, the user and "Sign out". On phones the user and "Sign out" move into a
+ * menu; teachers' seven pages too, while students keep their three tabs.
+ */
+function Header({ teacher, name }: { teacher: boolean; name: string }) {
+  const waiting = useWaiting(teacher);
+  const [open, setOpen] = useState(false);
+  const location = useLocation();
+  const header = useRef<HTMLElement>(null);
+
+  // Close the menu after navigating, on Escape and on a tap outside it.
+  useEffect(() => setOpen(false), [location.pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const onTap = (e: PointerEvent) => header.current?.contains(e.target as Node) || setOpen(false);
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onTap);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onTap);
+    };
+  }, [open]);
+
+  return (
+    <header className="header" ref={header}>
+      <div className="header-inner">
+        <NavLink to="/" className="brand" aria-label="Connect English Method: home">
+          <img src="/logo.png" alt="Connect English Method" width={54} height={42} />
+        </NavLink>
+        <nav className={`nav${teacher ? ' collapsible' : ''}`} aria-label="Main">
+          {teacher ? <TeacherLinks waiting={waiting} /> : <StudentLinks />}
+        </nav>
+        <div className="who">
+          <NavLink to="/profile">{name}</NavLink>
+          <button className="link-btn" onClick={() => void signOut()}>
+            Sign out
+          </button>
+        </div>
+        <button className="menu-toggle" aria-expanded={open} aria-controls="menu" onClick={() => setOpen((o) => !o)}>
+          {teacher && waiting > 0 && !open && <span className="count">{waiting}</span>}
+          <span className="menu-icon" aria-hidden="true">
+            {open ? '✕' : '☰'}
+          </span>
+          Menu
+        </button>
+      </div>
+      {open && (
+        <nav id="menu" className="menu" aria-label="Menu">
+          {teacher && <TeacherLinks waiting={waiting} />}
+          <div className="menu-account">
+            <NavLink to="/profile">{name}: profile and keys</NavLink>
+            <button className="link-btn" onClick={() => void signOut()}>
+              Sign out
+            </button>
+          </div>
+        </nav>
+      )}
+    </header>
+  );
+}
+
+function TeacherLinks({ waiting }: { waiting: number }) {
   return (
     <>
       <NavLink to="/" end>
@@ -67,7 +119,7 @@ function TeacherNav() {
   );
 }
 
-function StudentNav() {
+function StudentLinks() {
   return (
     <>
       <NavLink to="/" end>

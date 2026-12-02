@@ -126,13 +126,9 @@ code,
   border-radius: 3px 3px 0 0;
   background: var(--red);
 }
-.nav .count {
+.nav .count,
+.menu .count {
   margin-left: 6px;
-  padding: 0 7px;
-  border-radius: 999px;
-  background: var(--red);
-  color: #fff;
-  font-size: 0.75rem;
 }
 .who {
   display: flex;
@@ -165,9 +161,34 @@ code,
 }
 .grid-2 {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   gap: 16px;
   align-items: start;
+}
+.grid-2 > *,
+.layout > * {
+  min-width: 0;
+}
+/* Two columns on wide screens, one below 900px. `.first-on-mobile` moves a column to the top there. */
+.layout {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+.layout.main-side {
+  grid-template-columns: minmax(0, 1.8fr) minmax(280px, 1fr);
+}
+.layout.side-main {
+  grid-template-columns: minmax(260px, 1fr) minmax(0, 1.4fr);
+}
+@media (max-width: 900px) {
+  .layout.main-side,
+  .layout.side-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .layout > .first-on-mobile {
+    order: -1;
+  }
 }
 .row {
   display: flex;
@@ -185,14 +206,134 @@ code,
   font-size: 0.875rem;
 }
 
+.menu-toggle {
+  display: none;
+  margin-left: auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 700 0.95rem/1 var(--font);
+  cursor: pointer;
+}
+.menu-toggle[aria-expanded='true'] {
+  background: var(--blue-tint);
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.menu-icon {
+  font-size: 1.1rem;
+  line-height: 1;
+}
+.menu-toggle .count,
+.nav .count,
+.menu .count {
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+.menu {
+  display: grid;
+  gap: 2px;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: calc(100dvh - 70px);
+  overflow-y: auto;
+  padding: 8px 12px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 16px 32px rgb(20 37 58 / 14%);
+}
+.menu a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 10px;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.menu a:hover {
+  text-decoration: none;
+  background: var(--blue-tint);
+}
+.menu a.active {
+  color: var(--blue);
+  background: var(--blue-tint);
+  box-shadow: inset 3px 0 0 var(--red);
+}
+.menu-account {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.menu-account a {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.menu-account .link-btn {
+  padding: 12px;
+}
+
+/* Teachers have seven pages: below 1024px they go behind the Menu button (students' three tabs always fit). */
+@media (max-width: 1023px) {
+  .nav.collapsible,
+  .header-inner:has(.nav.collapsible) .who {
+    display: none;
+  }
+  .header-inner:has(.nav.collapsible) .menu-toggle {
+    display: inline-flex;
+  }
+}
+
 @media (max-width: 720px) {
   .header-inner {
     flex-wrap: wrap;
     gap: 8px 16px;
     padding: 8px 16px 0;
+    min-height: 58px;
+  }
+  .who {
+    display: none;
+  }
+  .menu-toggle {
+    display: inline-flex;
+  }
+  .header-inner:has(.nav.collapsible) {
+    padding-bottom: 8px;
+  }
+  /* Bigger tap targets. */
+  .btn {
+    min-height: 40px;
+  }
+  .btn.small {
+    min-height: 34px;
+    padding: 6px 12px;
+  }
+  .hide-sm {
+    display: none;
+  }
+  h1 {
+    font-size: 1.5rem;
+  }
+  .card {
+    padding: 16px;
   }
   .brand img {
-    height: 34px;
+    height: 40px;
   }
   .nav {
     order: 3;
@@ -592,6 +733,8 @@ textarea:focus {
 }
 .answer-line dd {
   margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .given.wrong {
   color: var(--red-dark);

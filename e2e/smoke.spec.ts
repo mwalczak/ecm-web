@@ -22,6 +22,13 @@ async function signIn(page: Page, key: string) {
   await page.getByRole('button', { name: 'Sign in' }).click();
 }
 
+/** On phones the user's links, "Sign out" and teachers' pages are behind the Menu button. */
+async function openMenu(page: Page) {
+  await page.locator('header').waitFor();
+  const toggle = page.getByRole('button', { name: /Menu/ });
+  if (await toggle.isVisible()) await toggle.click();
+}
+
 const errors: string[] = [];
 test.beforeEach(({ page }) => {
   errors.length = 0;
@@ -97,8 +104,10 @@ test('a student answers an assigned exercise and the teacher reviews it', async 
   await expect(page.getByText('Mixed conditional', { exact: true }).first()).toBeVisible();
 
   // The teacher reviews the open answer.
+  await openMenu(page);
   await page.getByRole('button', { name: 'Sign out' }).click();
   await signIn(page, teacherKey);
+  await openMenu(page);
   await page.getByRole('link', { name: /^Review/ }).click();
   // Other runs may have attempts waiting too: find this one in the queue, then open it.
   await expect(page.locator(`a[href="${attemptPath}"]`).first()).toBeVisible();

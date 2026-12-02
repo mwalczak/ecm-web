@@ -56,9 +56,9 @@ export function StudentsPage() {
                   <tr>
                     <th>Name</th>
                     <th>Level</th>
-                    <th>Native language</th>
-                    <th>Goals</th>
-                    <th>Since</th>
+                    <th className="hide-sm">Native language</th>
+                    <th className="hide-sm">Goals</th>
+                    <th className="hide-sm">Since</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -73,9 +73,9 @@ export function StudentsPage() {
                       <td>
                         <LevelBadge level={s.level} />
                       </td>
-                      <td>{s.native_language ?? <span className="muted">–</span>}</td>
-                      <td className="small">{s.goals ?? <span className="muted">–</span>}</td>
-                      <td className="small muted">{formatDate(s.created_at)}</td>
+                      <td className="hide-sm">{s.native_language ?? <span className="muted">–</span>}</td>
+                      <td className="small hide-sm">{s.goals ?? <span className="muted">–</span>}</td>
+                      <td className="small muted hide-sm">{formatDate(s.created_at)}</td>
                     </tr>
                   ))}
                 </tbody>

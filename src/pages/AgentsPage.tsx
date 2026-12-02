@@ -19,7 +19,7 @@ export function AgentsPage() {
         title="AI agents"
         sub="Students can practise between lessons with their own AI agent. You see everything it does: the exercises it makes, why, and every answer."
       />
-      <div className="grid-2" style={{ gridTemplateColumns: 'minmax(0, 1.6fr) minmax(280px, 1fr)' }}>
+      <div className="layout main-side">
         <section className="card stack" style={{ gap: 14 }}>
           <div className="card-head" style={{ margin: 0 }}>
             <h2>Message for students</h2>

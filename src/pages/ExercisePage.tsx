@@ -116,14 +116,14 @@ function ExerciseDetail({ exercise: e }: { exercise: Exercise }) {
           {e.rationale}
         </div>
       )}
-      <div className="grid-2" style={{ gridTemplateColumns: 'minmax(0, 2fr) minmax(280px, 1fr)' }}>
+      <div className="layout main-side">
         <div className="stack">
           {e.passage && <div className="passage">{e.passage}</div>}
           {e.items.map((item, i) => (
             <ItemPreview key={item.id} item={item} index={i} l1={e.l1} />
           ))}
         </div>
-        <div className="stack">
+        <div className="stack first-on-mobile">
           <AssignForm exerciseId={e.id} />
           <section className="card">
             <h3>Assigned to</h3>

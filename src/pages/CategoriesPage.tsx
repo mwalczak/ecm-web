@@ -30,7 +30,7 @@ export function CategoriesPage() {
           </button>
         }
       />
-      <div className="grid-2" style={{ gridTemplateColumns: 'minmax(260px, 1fr) minmax(0, 1.4fr)' }}>
+      <div className="layout side-main">
         <section className="card">
           <Loaded query={tree}>
             {(roots) =>
@@ -49,7 +49,7 @@ export function CategoriesPage() {
         {current && (
           <CategoryForm key={current.id} category={current} all={all.map((n) => n.category)} onDone={setSelected} />
         )}
-        {!selected && <div className="empty">Choose a category to edit it, or add a new one.</div>}
+        {!selected && <div className="empty hide-sm">Choose a category to edit it, or add a new one.</div>}
       </div>
     </div>
   );
@@ -172,7 +172,7 @@ function CategoryForm({
     save.mutate();
   }
   return (
-    <form className="card stack" style={{ gap: 14 }} onSubmit={submit}>
+    <form className="card stack first-on-mobile" style={{ gap: 14 }} onSubmit={submit}>
       <div className="card-head" style={{ margin: 0 }}>
         <h2>{category ? category.name : 'New category'}</h2>
         {category && category.path !== category.name && <span className="path">{category.path}</span>}
