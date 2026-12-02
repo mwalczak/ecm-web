@@ -291,7 +291,8 @@ code,
 /* Teachers have seven pages: below 1024px they go behind the Menu button (students' three tabs always fit). */
 @media (max-width: 1023px) {
   .nav.collapsible,
-  .header-inner:has(.nav.collapsible) .who {
+  .header-inner:has(.nav.collapsible) .who,
+  .header-inner:has(.nav.collapsible) .settings {
     display: none;
   }
   .header-inner:has(.nav.collapsible) .menu-toggle {
@@ -964,4 +965,81 @@ table.table {
   padding: 10px 12px;
   border-radius: 8px;
   background: var(--amber-tint);
+}
+
+/* Settings: a drop-down next to the tabs on wide screens, a section of the menu on small ones. */
+.settings {
+  position: relative;
+}
+.settings-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font: 700 1rem/1.5 var(--font);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.settings-toggle:hover,
+.settings-toggle[aria-expanded='true'] {
+  background: var(--blue-tint);
+}
+.settings-toggle.active {
+  color: var(--blue);
+}
+.settings-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  z-index: 20;
+  display: grid;
+  gap: 2px;
+  min-width: 260px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 16px 32px rgb(20 37 58 / 14%);
+}
+.settings-menu a {
+  color: var(--ink);
+}
+.settings-menu a {
+  display: grid;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-weight: 700;
+}
+.settings-menu a:hover,
+.settings-menu a.active {
+  background: var(--blue-tint);
+  text-decoration: none;
+}
+.settings-menu a.active {
+  color: var(--blue);
+}
+.settings-menu .hint,
+.menu .hint {
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.menu a:has(.hint) {
+  display: grid;
+  gap: 0;
+  font-size: 1rem;
+}
+.menu-heading {
+  margin-top: 8px;
+  padding: 10px 12px 2px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }

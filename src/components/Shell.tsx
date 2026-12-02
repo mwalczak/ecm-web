@@ -74,6 +74,7 @@ function Header({ teacher, name }: { teacher: boolean; name: string }) {
         <nav className={`nav${teacher ? ' collapsible' : ''}`} aria-label="Main">
           {teacher ? <TeacherLinks waiting={waiting} /> : <StudentLinks />}
         </nav>
+        {teacher && <SettingsMenu />}
         <div className="who">
           <NavLink to="/profile">{name}</NavLink>
           <button className="link-btn" onClick={() => void signOut()}>
@@ -90,7 +91,15 @@ function Header({ teacher, name }: { teacher: boolean; name: string }) {
       </div>
       {open && (
         <nav id="menu" className="menu" aria-label="Menu">
-          {teacher && <TeacherLinks waiting={waiting} />}
+          {teacher && (
+            <>
+              <TeacherLinks waiting={waiting} />
+              <div className="menu-heading" aria-hidden="true">
+                ⚙ Settings
+              </div>
+              <SettingsLinks />
+            </>
+          )}
           <div className="menu-account">
             <NavLink to="/profile">{name}: profile and keys</NavLink>
             <button className="link-btn" onClick={() => void signOut()}>
@@ -111,11 +120,65 @@ function TeacherLinks({ waiting }: { waiting: number }) {
       </NavLink>
       <NavLink to="/students">Students</NavLink>
       <NavLink to="/exercises">Exercises</NavLink>
-      <NavLink to="/categories">Categories</NavLink>
       <NavLink to="/links">Links</NavLink>
       <NavLink to="/review">Review{waiting > 0 && <span className="count">{waiting}</span>}</NavLink>
-      <NavLink to="/agents">Agents</NavLink>
     </>
+  );
+}
+
+/** Pages set up once and rarely changed. */
+const SETTINGS = [
+  { to: '/categories', label: 'Categories', hint: 'The tree of topics, described per level' },
+  { to: '/agents', label: 'AI agents', hint: 'How students practise with their own agent' },
+];
+
+function SettingsLinks() {
+  return (
+    <>
+      {SETTINGS.map((s) => (
+        <NavLink key={s.to} to={s.to}>
+          {s.label}
+          <span className="hint">{s.hint}</span>
+        </NavLink>
+      ))}
+    </>
+  );
+}
+
+/** "Settings" on wide screens: a drop-down with the rarely used pages. */
+function SettingsMenu() {
+  const [open, setOpen] = useState(false);
+  const location = useLocation();
+  const box = useRef<HTMLDivElement>(null);
+  const active = SETTINGS.some((s) => location.pathname.startsWith(s.to));
+  useEffect(() => setOpen(false), [location.pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const onTap = (e: PointerEvent) => box.current?.contains(e.target as Node) || setOpen(false);
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onTap);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onTap);
+    };
+  }, [open]);
+  return (
+    <div className="settings" ref={box}>
+      <button
+        className={`settings-toggle${active ? ' active' : ''}`}
+        aria-expanded={open}
+        aria-haspopup="true"
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span aria-hidden="true">⚙</span> Settings <span aria-hidden="true">▾</span>
+      </button>
+      {open && (
+        <div className="settings-menu" role="menu">
+          <SettingsLinks />
+        </div>
+      )}
+    </div>
   );
 }
 
