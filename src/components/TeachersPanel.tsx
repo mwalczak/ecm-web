@@ -24,10 +24,9 @@ export function TeachersPanel() {
   });
   return (
     <section className="card" id="teachers">
-      <div className="card-head">
-        <h2>Teachers</h2>
-        <span className="small muted">To add one, open a student's page → Profile & keys → Make teacher.</span>
-      </div>
+      <p className="small muted" style={{ marginBottom: 12 }}>
+        To add a teacher, open a student's page → Profile & keys → Make teacher.
+      </p>
       <Loaded query={teachers}>
         {(list) => (
           <ul className="list">

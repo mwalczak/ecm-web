@@ -129,6 +129,7 @@ function TeacherLinks({ waiting }: { waiting: number }) {
 /** Pages set up once and rarely changed. */
 const SETTINGS = [
   { to: '/categories', label: 'Categories', hint: 'The tree of topics, described per level' },
+  { to: '/teachers', label: 'Teachers', hint: 'Who teaches; make a student a teacher or back' },
   { to: '/agents', label: 'AI agents', hint: 'How students practise with their own agent' },
 ];
 

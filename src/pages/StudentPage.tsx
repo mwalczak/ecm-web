@@ -210,7 +210,7 @@ function MakeTeacher({ student }: { student: Student }) {
     onSuccess: () => {
       client.invalidateQueries();
       toast.ok(`${displayName(student)} is now a teacher`);
-      navigate('/students?tab=teachers');
+      navigate('/teachers');
     },
     onError: toast.fail,
   });

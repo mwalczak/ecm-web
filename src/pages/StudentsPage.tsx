@@ -1,8 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, LEVELS, unwrap, type Level } from '../api/client';
-import { TeachersPanel } from '../components/TeachersPanel';
 import { GroupsPanel } from './GroupsPanel';
 import { useToast } from '../components/Toast';
 import { Empty, LevelBadge, Loaded, PageHead } from '../components/ui';
@@ -11,12 +10,13 @@ import { displayName, formatDate } from '../format';
 const TABS = [
   ['students', 'Students'],
   ['groups', 'Groups'],
-  ['teachers', 'Teachers'],
 ] as const;
 
-/** Students, groups and teachers, as tabs (`?tab=groups`). */
+/** Students and groups, as tabs (`?tab=groups`). Teachers are under Settings. */
 export function StudentsPage() {
   const [params, setParams] = useSearchParams();
+  // The Teachers tab moved to Settings.
+  if (params.get('tab') === 'teachers') return <Navigate to="/teachers" replace />;
   const tab = TABS.find(([t]) => t === params.get('tab'))?.[0] ?? 'students';
   return (
     <div className="stack">
@@ -40,7 +40,6 @@ export function StudentsPage() {
       />
       {tab === 'students' && <StudentsList />}
       {tab === 'groups' && <GroupsPanel />}
-      {tab === 'teachers' && <TeachersPanel />}
     </div>
   );
 }
