@@ -322,6 +322,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/info': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Where the API lives.
+     * @description The API's public URLs: its base, docs, OpenAPI document and the guide for AI agents. No key needed.
+     */
+    get: operations['getInfo'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/keys/{id}': {
     parameters: {
       query?: never;
@@ -876,6 +896,17 @@ export interface components {
       created: string[];
       /** @description Slugs of the exercises updated (they existed already). */
       updated: string[];
+    };
+    /** @description Where this API lives, for clients that tell people (or their AI agents) how to reach it. */
+    Info: {
+      /** @description The guide AI agents follow to prepare lessons and practise with a student. */
+      agent_guide_url?: string | null;
+      /** @description The API's public base URL (`PUBLIC_URL`), e.g. `https://ecm.walczaki.com`; `null` when not configured. */
+      api_url?: string | null;
+      /** @description Human-readable API documentation. */
+      docs_url?: string | null;
+      /** @description The OpenAPI document, e.g. for a custom GPT's actions. */
+      openapi_url?: string | null;
     };
     /** @description One question. */
     Item: {
@@ -2679,6 +2710,26 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
+  getInfo: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Info'];
         };
       };
     };

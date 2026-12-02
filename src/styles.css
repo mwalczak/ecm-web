@@ -758,3 +758,14 @@ table.table {
 .table-wrap {
   overflow-x: auto;
 }
+
+.prompt-box {
+  margin: 10px 0 8px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--blue-tint);
+  color: var(--ink);
+  font: 0.95rem/1.6 var(--font);
+  white-space: pre-wrap;
+  word-break: break-word;
+}

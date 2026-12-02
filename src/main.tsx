@@ -7,6 +7,7 @@ import { createBrowserRouter, Link, RouterProvider } from 'react-router-dom';
 import { Shell } from './components/Shell';
 import { ToastProvider } from './components/Toast';
 import { Empty } from './components/ui';
+import { AgentsPage } from './pages/AgentsPage';
 import { AttemptPage } from './pages/AttemptPage';
 import { CategoriesPage } from './pages/CategoriesPage';
 import { EditExercisePage, NewExercisePage } from './pages/ExerciseFormPage';
@@ -53,6 +54,7 @@ const router = createBrowserRouter([
       { path: '/students/:id', element: <StudentPage /> },
       { path: '/categories', element: <CategoriesPage /> },
       { path: '/review', element: <ReviewPage /> },
+      { path: '/agents', element: <AgentsPage /> },
       { path: '*', element: <NotFound /> },
     ],
   },
