@@ -47,6 +47,7 @@ function StudentView({ context }: { context: StudentContext }) {
             </div>
           }
         />
+        <StudentGroups studentId={s.id} />
         {s.notes && tab === 'overview' && (
           <div className="note feedback">
             <b>Your notes</b>
@@ -209,7 +210,7 @@ function MakeTeacher({ student }: { student: Student }) {
     onSuccess: () => {
       client.invalidateQueries();
       toast.ok(`${displayName(student)} is now a teacher`);
-      navigate('/students#teachers');
+      navigate('/students?tab=teachers');
     },
     onError: toast.fail,
   });
@@ -261,5 +262,29 @@ function DeleteStudent({ student }: { student: Student }) {
         Remove {displayName(student)}
       </button>
     </section>
+  );
+}
+
+/** The groups a student is in, with their pause. */
+function StudentGroups({ studentId }: { studentId: string }) {
+  const groups = useQuery({
+    queryKey: ['groups', { student: studentId }],
+    queryFn: () => unwrap(api.GET('/v1/groups', { params: { query: { student: studentId } } })),
+  });
+  const list = groups.data ?? [];
+  if (list.length === 0) return null;
+  return (
+    <div className="row small" style={{ gap: 6, marginBottom: 12 }}>
+      <span className="muted">Groups:</span>
+      {list.map((g) => {
+        const me = g.members.find((m) => m.id === studentId);
+        return (
+          <Link key={g.id} to={`/groups/${g.id}`} className={`badge ${me?.paused ? 'amber' : ''}`}>
+            {g.name}
+            {me?.paused && ` · paused${me.paused_until ? ` until ${formatDate(me.paused_until)}` : ''}`}
+          </Link>
+        );
+      })}
+    </div>
   );
 }

@@ -1,13 +1,51 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, LEVELS, unwrap, type Level } from '../api/client';
 import { TeachersPanel } from '../components/TeachersPanel';
+import { GroupsPanel } from './GroupsPanel';
 import { useToast } from '../components/Toast';
 import { Empty, LevelBadge, Loaded, PageHead } from '../components/ui';
 import { displayName, formatDate } from '../format';
 
+const TABS = [
+  ['students', 'Students'],
+  ['groups', 'Groups'],
+  ['teachers', 'Teachers'],
+] as const;
+
+/** Students, groups and teachers, as tabs (`?tab=groups`). */
 export function StudentsPage() {
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.find(([t]) => t === params.get('tab'))?.[0] ?? 'students';
+  return (
+    <div className="stack">
+      <PageHead
+        title="Students"
+        actions={
+          <div className="row" role="tablist">
+            {TABS.map(([t, label]) => (
+              <button
+                key={t}
+                role="tab"
+                aria-selected={tab === t}
+                className={`btn small ${tab === t ? '' : 'ghost'}`}
+                onClick={() => setParams(t === 'students' ? {} : { tab: t }, { replace: true })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        }
+      />
+      {tab === 'students' && <StudentsList />}
+      {tab === 'groups' && <GroupsPanel />}
+      {tab === 'teachers' && <TeachersPanel />}
+    </div>
+  );
+}
+
+function StudentsList() {
   const [q, setQ] = useState('');
   const [level, setLevel] = useState<Level | ''>('');
   const [adding, setAdding] = useState(false);
@@ -21,14 +59,6 @@ export function StudentsPage() {
   });
   return (
     <div className="stack">
-      <PageHead
-        title="Students"
-        actions={
-          <button className="btn accent" onClick={() => setAdding((a) => !a)}>
-            {adding ? 'Close' : 'Add a student'}
-          </button>
-        }
-      />
       {adding && <AddStudent onDone={() => setAdding(false)} />}
       <div className="row">
         <input
@@ -44,6 +74,10 @@ export function StudentsPage() {
             <option key={l}>{l}</option>
           ))}
         </select>
+        <span className="spacer" />
+        <button className="btn accent" onClick={() => setAdding((a) => !a)}>
+          {adding ? 'Close' : 'Add a student'}
+        </button>
       </div>
       <Loaded query={students}>
         {(page) =>
@@ -84,7 +118,6 @@ export function StudentsPage() {
           )
         }
       </Loaded>
-      <TeachersPanel />
     </div>
   );
 }

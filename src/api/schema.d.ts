@@ -289,8 +289,9 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Assign an exercise to students.
-     * @description Students who already have it keep their assignment (and its due date and note). Returns one assignment per
+     * Assign an exercise to students or groups.
+     * @description A group's members who are not paused right now each get their own assignment; students who join later don't.
+     *     Students who already have it keep their assignment (and its due date and note). Returns one assignment per
      *     student.
      */
     post: operations['assignExercise'];
@@ -320,6 +321,93 @@ export interface paths {
     options?: never;
     head?: never;
     patch?: never;
+    trace?: never;
+  };
+  '/v1/groups': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List groups.
+     * @description With their members. Teachers only.
+     */
+    get: operations['listGroups'];
+    put?: never;
+    /** Create a group. */
+    post: operations['createGroup'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/groups/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get a group. */
+    get: operations['getGroup'];
+    put?: never;
+    post?: never;
+    /**
+     * Delete a group.
+     * @description Its students keep everything that was shared with them through it.
+     */
+    delete: operations['deleteGroup'];
+    options?: never;
+    head?: never;
+    /** Update a group. */
+    patch: operations['updateGroup'];
+    trace?: never;
+  };
+  '/v1/groups/{id}/members': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Add students to a group.
+     * @description Students already in it stay as they are. They don't get what was shared with the group before they joined.
+     */
+    post: operations['addGroupMembers'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/groups/{id}/members/{student_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Remove a student from a group.
+     * @description They keep everything that was shared with them through it.
+     */
+    delete: operations['removeGroupMember'];
+    options?: never;
+    head?: never;
+    /**
+     * Pause or resume a member.
+     * @description A paused member stays in the group but gets nothing shared with it until the pause ends.
+     */
+    patch: operations['updateGroupMember'];
     trace?: never;
   };
   '/v1/info': {
@@ -628,6 +716,9 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    AddMembers: {
+      student_ids: string[];
+    };
     /** @description One answer, with a copy of the item as it was when answered. */
     Answer: {
       /** @description `null` until the teacher grades it (open items). */
@@ -674,9 +765,11 @@ export interface components {
     Assign: {
       /** Format: date */
       due_on?: string | null;
+      /** @description Groups whose members get it too: those not paused right now. */
+      group_ids?: string[];
       /** @description e.g. "before Thursday's lesson". */
       note?: string | null;
-      student_ids: string[];
+      student_ids?: string[];
     };
     Assignment: {
       assigned_by?: components['schemas']['UserRef'] | null;
@@ -848,6 +941,8 @@ export interface components {
     CreateExercise: {
       /** @description Teachers: student ids to assign it to right away. A student's own exercise is always assigned to them. */
       assign_to?: string[];
+      /** @description Teachers: groups whose members (not paused) get it right away. */
+      assign_to_groups?: string[];
       /**
        * @description Category id or slug.
        * @example conditionals
@@ -875,6 +970,14 @@ export interface components {
       /** @example Third conditional: regrets */
       title: string;
     };
+    CreateGroup: {
+      description?: string | null;
+      level?: components['schemas']['Level'] | null;
+      /** @example Tuesday B2 */
+      name: string;
+      /** @description Students to add now. */
+      student_ids?: string[];
+    };
     CreateKey: {
       /** @description What the key is for, e.g. "claude agent". */
       name?: string | null;
@@ -884,6 +987,8 @@ export interface components {
       /** @description Category id or slug; none for a general link. */
       category?: string | null;
       description?: string | null;
+      /** @description For `selected_students`: groups whose members (not paused now) see it too. */
+      group_ids?: string[];
       level?: components['schemas']['Level'] | null;
       level_max?: components['schemas']['Level'] | null;
       /** @description For `selected_students`: who sees it. */
@@ -994,6 +1099,28 @@ export interface components {
       /** @description The ID token (JWT) Google Identity Services returns as `credential`. */
       id_token: string;
     };
+    /**
+     * @description A group of students, such as a class or a course. Sharing an exercise or a link with a group shares it with its
+     *     active members at that moment.
+     */
+    Group: {
+      /**
+       * Format: int64
+       * @description Members who get what is shared with the group now (not paused).
+       */
+      active: number;
+      /** Format: date-time */
+      created_at: string;
+      description?: string | null;
+      /** Format: uuid */
+      id: string;
+      level?: components['schemas']['Level'] | null;
+      members: components['schemas']['Member'][];
+      /** @example Tuesday B2 */
+      name: string;
+      /** Format: date-time */
+      updated_at: string;
+    };
     ImportResult: {
       /** @description Slugs of the categories created for topics. */
       categories_created: string[];
@@ -1091,6 +1218,22 @@ export interface components {
       name?: string | null;
       native_language?: string | null;
       role: components['schemas']['Role'];
+    };
+    Member: {
+      /** Format: date-time */
+      added_at: string;
+      email: string;
+      /** Format: uuid */
+      id: string;
+      level?: components['schemas']['Level'] | null;
+      name?: string | null;
+      /** @description Paused now: on holiday or a break. Nothing shared with the group reaches them. */
+      paused: boolean;
+      /**
+       * Format: date
+       * @description When set, the pause ends after this day.
+       */
+      paused_until?: string | null;
     };
     /** @description A wrong answer, with the item as it was when answered. */
     Mistake: {
@@ -1469,18 +1612,35 @@ export interface components {
       slug?: string | null;
       title?: string | null;
     };
+    UpdateGroup: {
+      /** @description An empty string clears it. */
+      description?: string | null;
+      level?: components['schemas']['Level'] | null;
+      name?: string | null;
+    };
     UpdateLink: {
       audience?: components['schemas']['Audience'] | null;
       /** @description Category id or slug; `null` makes it a general link. */
       category?: string | null;
       /** @description An empty string clears it. */
       description?: string | null;
+      /** @description For `selected_students`: adds the members of these groups who are not paused now. */
+      group_ids?: string[];
       level?: components['schemas']['Level'] | null;
       level_max?: components['schemas']['Level'] | null;
       /** @description For `selected_students`: replaces who sees it. */
       student_ids?: string[] | null;
       title?: string | null;
       url?: string | null;
+    };
+    UpdateMember: {
+      /** @description Pause (on holiday, on a break) or resume. */
+      paused: boolean;
+      /**
+       * Format: date
+       * @description With `paused`: the last day of the pause; the student is active again after it. `null`: until resumed.
+       */
+      paused_until?: string | null;
     };
     UpdateStudent: {
       /** @description An empty string clears it. */
@@ -2826,6 +2986,512 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['Attempt'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Missing or invalid API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
+  listGroups: {
+    parameters: {
+      query?: {
+        /** @description Only the groups this student is in. */
+        student?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Group'][];
+        };
+      };
+      /** @description Missing or invalid API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
+  createGroup: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateGroup'];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Group'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Missing or invalid API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Name taken */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
+  getGroup: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Group'];
+        };
+      };
+      /** @description Missing or invalid API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
+  deleteGroup: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
+  updateGroup: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateGroup'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Group'];
+        };
+      };
+      /** @description Missing or invalid API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Name taken */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
+  addGroupMembers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AddMembers'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Group'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Missing or invalid API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
+  removeGroupMember: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        student_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Group'];
+        };
+      };
+      /** @description Missing or invalid API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
+  updateGroupMember: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        student_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateMember'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Group'];
         };
       };
       /** @description Bad Request */

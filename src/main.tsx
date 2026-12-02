@@ -13,6 +13,7 @@ import { CategoriesPage } from './pages/CategoriesPage';
 import { EditExercisePage, NewExercisePage } from './pages/ExerciseFormPage';
 import { ExercisePage } from './pages/ExercisePage';
 import { ExercisesPage } from './pages/ExercisesPage';
+import { GroupPage } from './pages/GroupPage';
 import { LinksPage } from './pages/LinksPage';
 import { LoginPage } from './pages/LoginPage';
 import { ProfilePage } from './pages/ProfilePage';
@@ -53,6 +54,7 @@ const router = createBrowserRouter([
       // Teachers.
       { path: '/students', element: <StudentsPage /> },
       { path: '/students/:id', element: <StudentPage /> },
+      { path: '/groups/:id', element: <GroupPage /> },
       { path: '/categories', element: <CategoriesPage /> },
       { path: '/review', element: <ReviewPage /> },
       { path: '/agents', element: <AgentsPage /> },

@@ -276,6 +276,7 @@ function LinkForm({ link, onDone }: { link?: Link; onDone: () => void }) {
     level_max: (link?.level_max ?? '') as Level | '',
     audience: (link?.audience ?? 'teachers') as Audience,
     student_ids: link?.students.map((s) => s.id) ?? [],
+    group_ids: [] as string[],
   });
   const save = useMutation({
     mutationFn: () => {
@@ -285,6 +286,7 @@ function LinkForm({ link, onDone }: { link?: Link; onDone: () => void }) {
         level: form.level || null,
         level_max: (form.level && form.level_max) || null,
         student_ids: form.audience === 'selected_students' ? form.student_ids : [],
+        group_ids: form.audience === 'selected_students' ? form.group_ids : [],
       };
       return link
         ? unwrap(api.PATCH('/v1/links/{id}', { params: { path: { id: link.id } }, body }))
@@ -309,7 +311,7 @@ function LinkForm({ link, onDone }: { link?: Link; onDone: () => void }) {
     setForm({ ...form, [k]: e.target.value });
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (form.audience === 'selected_students' && form.student_ids.length === 0) {
+    if (form.audience === 'selected_students' && form.student_ids.length === 0 && form.group_ids.length === 0) {
       toast.fail(new Error('Choose at least one student, or share with all students.'));
       return;
     }
@@ -389,7 +391,12 @@ function LinkForm({ link, onDone }: { link?: Link; onDone: () => void }) {
           ))}
         </div>
         {form.audience === 'selected_students' && (
-          <StudentPicker value={form.student_ids} onChange={(student_ids) => setForm({ ...form, student_ids })} />
+          <StudentPicker
+            value={form.student_ids}
+            onChange={(student_ids) => setForm({ ...form, student_ids })}
+            groups={form.group_ids}
+            onGroups={(group_ids) => setForm({ ...form, group_ids })}
+          />
         )}
       </fieldset>
       <div className="form-actions" style={{ marginTop: 0 }}>

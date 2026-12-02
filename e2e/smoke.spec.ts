@@ -197,3 +197,50 @@ test('a teacher shares a link with one student, who sees it under Links', async 
   await expect(page.getByRole('heading', { name: 'Links' })).toBeVisible();
   await expect(page.getByText(`Podcast ${tag}`)).toHaveCount(0);
 });
+
+test('a teacher assigns to a group, skipping a paused student', async ({ page, request }, info) => {
+  test.skip(!teacherKey, 'set TEACHER_KEY');
+  const tag = `${run}-${info.project.name}`;
+  const make = async (name: string) =>
+    call(request, 'POST', '/v1/students', teacherKey, {
+      email: `group-${name}-${tag}@example.com`,
+      name: `${name} ${tag}`,
+      send_key: false,
+    });
+  const ania = await make('Ania');
+  const bartek = await make('Bartek');
+  const exercise = await call(request, 'POST', '/v1/exercises', teacherKey, {
+    category: 'grammar',
+    level: 'B1',
+    title: `Group exercise ${tag}`,
+    items: [{ type: 'gap_fill', prompt: 'I ___ (be) here.', answers: ['am'] }],
+  });
+
+  await signIn(page, teacherKey);
+  await page.goto('/students?tab=groups');
+  await page.getByRole('button', { name: 'New group' }).click();
+  await page.getByLabel('Name').fill(`Group ${tag}`);
+  await page.getByRole('checkbox', { name: `Ania ${tag}` }).check();
+  await page.getByRole('checkbox', { name: `Bartek ${tag}` }).check();
+  await page.getByRole('button', { name: 'Create group' }).click();
+  await expect(page.getByRole('heading', { name: `Group ${tag}` })).toBeVisible();
+
+  // Bartek goes on holiday.
+  const bartekRow = page.locator('li', { has: page.getByRole('link', { name: `Bartek ${tag}` }) });
+  await bartekRow.getByRole('button', { name: 'Pause' }).click();
+  await bartekRow.getByRole('button', { name: `Pause Bartek ${tag}` }).click();
+  await expect(bartekRow.getByText('Paused')).toBeVisible();
+  await info.attach('group', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
+
+  await page.goto(`/exercises/${exercise.id}`);
+  await page.getByRole('checkbox', { name: new RegExp(`Group ${tag}`) }).check();
+  await page.getByRole('button', { name: 'Assign', exact: true }).click();
+  await expect(page.getByText('Assigned to 1 student')).toBeVisible();
+
+  const forBartek = await call(request, 'GET', `/v1/assignments?student=${bartek.id}`, teacherKey);
+  const forAnia = await call(request, 'GET', `/v1/assignments?student=${ania.id}`, teacherKey);
+  expect(forBartek.items).toEqual([]);
+  expect(forAnia.items.map((a: { exercise: { title: string } }) => a.exercise.title)).toEqual([
+    `Group exercise ${tag}`,
+  ]);
+});

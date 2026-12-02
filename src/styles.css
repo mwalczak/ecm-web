@@ -952,3 +952,16 @@ table.table {
   border-color: var(--blue);
   background: var(--blue-tint);
 }
+.picker-heading {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.pause-form {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--amber-tint);
+}

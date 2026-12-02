@@ -3,19 +3,19 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, unwrap, type Exercise, type Item } from '../api/client';
 import { languageName } from '../components/AnswerResult';
+import { StudentPicker } from '../components/StudentPicker';
 import { useToast } from '../components/Toast';
 import {
   BackLink,
   CategoryPath,
   DueBadge,
-  Empty,
   LevelBadge,
   Loaded,
   PageHead,
   ScoreText,
   StatusBadge,
 } from '../components/ui';
-import { displayName, formatDate, skillName } from '../format';
+import { formatDate, skillName } from '../format';
 import { useIsTeacher } from '../session';
 import { DoExercise } from './DoExercise';
 
@@ -216,74 +216,50 @@ export function AssignForm({ exerciseId }: { exerciseId: string }) {
   const toast = useToast();
   const client = useQueryClient();
   const [chosen, setChosen] = useState<string[]>([]);
+  const [groups, setGroups] = useState<string[]>([]);
   const [dueOn, setDueOn] = useState('');
   const [note, setNote] = useState('');
-  const students = useQuery({
-    queryKey: ['students', 'all'],
-    queryFn: () => unwrap(api.GET('/v1/students', { params: { query: { limit: 200 } } })),
-  });
   const assign = useMutation({
     mutationFn: () =>
       unwrap(
         api.POST('/v1/exercises/{id}/assignments', {
           params: { path: { id: exerciseId } },
-          body: { student_ids: chosen, due_on: dueOn || null, note: note || null },
+          body: { student_ids: chosen, group_ids: groups, due_on: dueOn || null, note: note || null },
         }),
       ),
     onSuccess: (made) => {
       client.invalidateQueries({ queryKey: ['assignments'] });
       toast.ok(`Assigned to ${made.length} ${made.length === 1 ? 'student' : 'students'}`);
       setChosen([]);
+      setGroups([]);
       setNote('');
     },
     onError: toast.fail,
   });
+  const nothing = chosen.length === 0 && groups.length === 0;
   return (
-    <section className="card">
+    <section className="card stack" style={{ gap: 12 }}>
       <h3>Assign</h3>
-      <Loaded query={students}>
-        {(page) =>
-          page.items.length === 0 ? (
-            <Empty>
-              <Link to="/students">Add a student</Link> first.
-            </Empty>
-          ) : (
-            <div className="stack" style={{ gap: 12 }}>
-              <div style={{ maxHeight: 220, overflowY: 'auto', display: 'grid', gap: 6 }}>
-                {page.items.map((s) => (
-                  <label key={s.id} className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
-                    <input
-                      type="checkbox"
-                      checked={chosen.includes(s.id)}
-                      onChange={(ev) =>
-                        setChosen((c) => (ev.target.checked ? [...c, s.id] : c.filter((x) => x !== s.id)))
-                      }
-                    />
-                    <span>{displayName(s)}</span>
-                    <LevelBadge level={s.level} />
-                  </label>
-                ))}
-              </div>
-              <label className="field">
-                <span>Due</span>
-                <input type="date" value={dueOn} onChange={(e) => setDueOn(e.target.value)} />
-              </label>
-              <label className="field">
-                <span>Note</span>
-                <input
-                  type="text"
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  placeholder="e.g. before Thursday's lesson"
-                />
-              </label>
-              <button className="btn" disabled={!chosen.length || assign.isPending} onClick={() => assign.mutate()}>
-                Assign{chosen.length > 0 && ` to ${chosen.length}`}
-              </button>
-            </div>
-          )
-        }
-      </Loaded>
+      <StudentPicker value={chosen} onChange={setChosen} groups={groups} onGroups={setGroups} />
+      <label className="field">
+        <span>Due</span>
+        <input type="date" value={dueOn} onChange={(e) => setDueOn(e.target.value)} />
+      </label>
+      <label className="field">
+        <span>Note</span>
+        <input
+          type="text"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder="e.g. before Thursday's lesson"
+        />
+      </label>
+      <button className="btn" disabled={nothing || assign.isPending} onClick={() => assign.mutate()}>
+        Assign
+      </button>
+      {groups.length > 0 && (
+        <p className="small muted">Group members on a pause are skipped; students who join later don't get it.</p>
+      )}
     </section>
   );
 }
