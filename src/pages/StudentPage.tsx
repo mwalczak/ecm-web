@@ -61,6 +61,7 @@ function StudentView({ context }: { context: StudentContext }) {
           <ProfileForm student={s} />
           <div className="stack">
             <KeysPanel studentId={s.id} />
+            <MakeTeacher student={s} />
             <DeleteStudent student={s} />
           </div>
         </div>
@@ -195,6 +196,38 @@ function ProfileForm({ student }: { student: Student }) {
         </button>
       </div>
     </form>
+  );
+}
+
+function MakeTeacher({ student }: { student: Student }) {
+  const toast = useToast();
+  const client = useQueryClient();
+  const navigate = useNavigate();
+  const promote = useMutation({
+    mutationFn: () =>
+      unwrap(api.PUT('/v1/users/{id}/role', { params: { path: { id: student.id } }, body: { role: 'teacher' } })),
+    onSuccess: () => {
+      client.invalidateQueries();
+      toast.ok(`${displayName(student)} is now a teacher`);
+      navigate('/students#teachers');
+    },
+    onError: toast.fail,
+  });
+  return (
+    <section className="card">
+      <h3>Make teacher</h3>
+      <p className="small muted" style={{ marginBottom: 12 }}>
+        Teachers see every student, category and exercise, review answers and can change roles too. Their answers so far
+        are kept, and you can make them a student again later.
+      </p>
+      <button
+        className="btn ghost"
+        disabled={promote.isPending}
+        onClick={() => confirm(`Make ${displayName(student)} a teacher?`) && promote.mutate()}
+      >
+        Make {displayName(student)} a teacher
+      </button>
+    </section>
   );
 }
 

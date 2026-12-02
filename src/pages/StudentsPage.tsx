@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, LEVELS, unwrap, type Level } from '../api/client';
+import { TeachersPanel } from '../components/TeachersPanel';
 import { useToast } from '../components/Toast';
 import { Empty, LevelBadge, Loaded, PageHead } from '../components/ui';
 import { displayName, formatDate } from '../format';
@@ -83,6 +84,7 @@ export function StudentsPage() {
           )
         }
       </Loaded>
+      <TeachersPanel />
     </div>
   );
 }

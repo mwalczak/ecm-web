@@ -117,3 +117,27 @@ test('signing in with a wrong key explains why', async ({ page }) => {
   await signIn(page, 'ecm_u_wrong');
   await expect(page.getByText('Your key is not valid any more. Sign in again.')).toBeVisible();
 });
+
+test('a teacher makes a student a teacher, and back', async ({ page, request }, info) => {
+  test.skip(!teacherKey, 'set TEACHER_KEY');
+  const email = `promote-${run}-${info.project.name}@example.com`;
+  const student = await call(request, 'POST', '/v1/students', teacherKey, {
+    email,
+    name: `Promo ${run}`,
+    send_key: false,
+  });
+
+  await signIn(page, teacherKey);
+  await page.goto(`/students/${student.id}`);
+  await page.getByRole('tab', { name: 'Profile & keys' }).click();
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: /^Make Promo .* a teacher$/ }).click();
+  await expect(page.getByText(`Promo ${run} is now a teacher`)).toBeVisible();
+
+  const row = page.locator('#teachers li', { hasText: email });
+  await expect(row).toBeVisible();
+  page.once('dialog', (d) => d.accept());
+  await row.getByRole('button', { name: 'Make student' }).click();
+  await expect(page.getByText(`Promo ${run} is a student again`)).toBeVisible();
+  await expect(row).toHaveCount(0);
+});

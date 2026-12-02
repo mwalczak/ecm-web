@@ -536,6 +536,45 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/teachers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List teachers. */
+    get: operations['listTeachers'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/users/{id}/role': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Change a user's role.
+     * @description Makes a student a teacher, or a teacher a student. A new teacher sees every student, category and exercise and can
+     *     change roles too. Their history as a student (assignments and answers) is kept. You can't change your own role,
+     *     and teachers set by the server's `TEACHER_EMAILS` can't be made students here.
+     */
+    put: operations['setUserRole'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1229,6 +1268,9 @@ export interface components {
       /** Format: int64 */
       wrong: number;
     };
+    SetRole: {
+      role: components['schemas']['Role'];
+    };
     /** @description A signed-in user's new key and profile. */
     SignIn: {
       /**
@@ -1289,6 +1331,16 @@ export interface components {
       /** @description Items left out count as unanswered (wrong). */
       answers: components['schemas']['GivenAnswer'][];
     };
+    Teacher: {
+      /** Format: date-time */
+      created_at: string;
+      email: string;
+      /** @description Made a teacher by the server's `TEACHER_EMAILS` setting; such teachers can't be made students in the app. */
+      from_config: boolean;
+      /** Format: uuid */
+      id: string;
+      name?: string | null;
+    };
     UpdateAssignment: {
       /**
        * Format: date
@@ -1345,6 +1397,14 @@ export interface components {
       /** Format: uuid */
       id: string;
       name?: string | null;
+    };
+    /** @description A user's account after a role change. */
+    UserRole: {
+      email: string;
+      /** Format: uuid */
+      id: string;
+      name?: string | null;
+      role: components['schemas']['Role'];
     };
   };
   responses: never;
@@ -3453,6 +3513,133 @@ export interface operations {
       };
       /** @description Not Found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
+  listTeachers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Teacher'][];
+        };
+      };
+      /** @description Missing or invalid API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
+  setUserRole: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SetRole'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UserRole'];
+        };
+      };
+      /** @description Your own role */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Missing or invalid API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Set by TEACHER_EMAILS */
+      409: {
         headers: {
           [name: string]: unknown;
         };
