@@ -229,28 +229,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/v1/exercises/import': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Import quizzes.
-     * @description Takes a quiz file (camelCase, as lesson tools and AI assistants write them) and creates an exercise per quiz,
-     *     in the category named by its `topic`. Quizzes whose `id` matches an exercise's slug update that exercise, so
-     *     a file can be imported again after changes. All or nothing: one invalid quiz imports none.
-     */
-    post: operations['importExercises'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   '/v1/exercises/{id}': {
     parameters: {
       query?: never;
@@ -1121,14 +1099,6 @@ export interface components {
       /** Format: date-time */
       updated_at: string;
     };
-    ImportResult: {
-      /** @description Slugs of the categories created for topics. */
-      categories_created: string[];
-      /** @description Slugs of the exercises created. */
-      created: string[];
-      /** @description Slugs of the exercises updated (they existed already). */
-      updated: string[];
-    };
     /** @description Where this API lives, for clients that tell people (or their AI agents) how to reach it. */
     Info: {
       /** @description The guide AI agents follow to prepare lessons and practise with a student. */
@@ -1428,56 +1398,6 @@ export interface components {
       skills: components['schemas']['SkillProgress'][];
       /** @description Every answer in the period. */
       totals: components['schemas']['Score'];
-    };
-    Question: {
-      /** @description `gap_fill`: accepted answers; `open`: sample answers. */
-      answers?: string[];
-      correctOptionId?: string | null;
-      explanation?: string | null;
-      hint?: string | null;
-      id?: string | null;
-      l1Note?: string | null;
-      options?: components['schemas']['QuestionOption'][];
-      prompt: string;
-      skill?: string | null;
-      /** @description `multiple_choice`, `gap_fill` or `open`. */
-      type: string;
-    };
-    QuestionOption: {
-      id?: string | null;
-      text: string;
-    };
-    Quiz: {
-      description?: string | null;
-      /**
-       * @description Becomes the exercise's slug; importing again updates that exercise.
-       * @example cleft-c1
-       */
-      id: string;
-      /**
-       * @description A level or a range, e.g. `C1` or `C1-C2`.
-       * @example C1
-       */
-      level: string;
-      mediaUrl?: string | null;
-      passage?: string | null;
-      questions: components['schemas']['Question'][];
-      title: string;
-      /**
-       * @description The category's slug, e.g. `cleft-sentences`; a missing category is created.
-       * @example cleft-sentences
-       */
-      topic: string;
-    };
-    /** @description A quiz file: `{"schemaVersion": "1.0", "language": "en", "learnerL1": "pl", "quizzes": […]}`. */
-    QuizFile: {
-      /** @description The language taught; only `en` is supported. */
-      language?: string | null;
-      /** @description The learners' first language, which `l1Note`s are written for. */
-      learnerL1?: string | null;
-      quizzes: components['schemas']['Quiz'][];
-      /** @description `1.x`. */
-      schemaVersion?: string | null;
     };
     ReviewAttempt: {
       answers?: components['schemas']['AnswerReview'][];
@@ -2622,69 +2542,6 @@ export interface operations {
       };
       /** @description Slug taken */
       409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorBody'];
-        };
-      };
-      /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
-      429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorBody'];
-        };
-      };
-    };
-  };
-  importExercises: {
-    parameters: {
-      query?: {
-        /** @description Category id or slug under which missing topic categories are created, e.g. `grammar`. Default: at the root. */
-        parent?: string;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['QuizFile'];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ImportResult'];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorBody'];
-        };
-      };
-      /** @description Missing or invalid API key */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorBody'];
-        };
-      };
-      /** @description Forbidden */
-      403: {
         headers: {
           [name: string]: unknown;
         };

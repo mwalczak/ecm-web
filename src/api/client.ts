@@ -25,7 +25,6 @@ export type Progress = Schemas['Progress'];
 export type StudentContext = Schemas['StudentContext'];
 export type ApiKey = Schemas['ApiKey'];
 export type NewApiKey = Schemas['NewApiKey'];
-export type QuizFile = Schemas['QuizFile'];
 
 export const LEVELS: Level[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
