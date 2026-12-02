@@ -32,7 +32,7 @@ export function Shell() {
           </nav>
           <div className="who">
             <NavLink to="/profile">{displayName(me.data)}</NavLink>
-            <button className="link-btn" onClick={signOut}>
+            <button className="link-btn" onClick={() => void signOut()}>
               Sign out
             </button>
           </div>

@@ -22,8 +22,11 @@ dobre-mleko-web.
 | `/progress` | | Progress per category and skill, and all mistakes |
 | `/profile` | API keys for AI agents | Name, native language, goals; API keys for their own agent |
 
-People sign in by pasting the personal key from their welcome e-mail (kept in the browser's local storage). Sign-in
-with Google is being added to the API.
+People sign in with Google when the API has `GOOGLE_CLIENT_ID` set (the page asks `/api/v1/auth/config`); someone new
+joins as a student unless the API has `OPEN_REGISTRATION=false`. The API returns a key that lasts 30 days, kept in the
+browser's local storage and revoked on sign-out. Pasting the personal key from the welcome e-mail still works. The
+Google OAuth client must list this app's origin (and `http://localhost:5173` for development) under Authorized
+JavaScript origins; see the API's README.
 
 ## Development
 

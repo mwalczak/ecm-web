@@ -88,6 +88,53 @@ export interface paths {
     patch: operations['reviewAttempt'];
     trace?: never;
   };
+  '/v1/auth/config': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * How to sign in.
+     * @description Tells a web app whether to offer sign-in with Google, and with which OAuth client ID. No key needed.
+     */
+    get: operations['getAuthConfig'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/auth/google': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Sign in with Google.
+     * @description Exchanges a Google ID token for an ECM key. No key needed. The token must be issued for this server's OAuth
+     *     client (see `GET /v1/auth/config`) to an account with a verified e-mail address.
+     *
+     *     Teachers and students sign in with the Google account of their e-mail address (letter case doesn't matter).
+     *     Someone ECM doesn't know yet joins as a new student, with the name from their Google account and no level, unless
+     *     the server has closed registration (`OPEN_REGISTRATION=false`): then the teacher must add them first.
+     *
+     *     Each sign-in creates a new key that works for 30 days.
+     */
+    post: operations['signInWithGoogle'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/categories': {
     parameters: {
       query?: never;
@@ -501,6 +548,11 @@ export interface components {
     ApiKey: {
       /** Format: date-time */
       created_at: string;
+      /**
+       * Format: date-time
+       * @description When the key stops working; `null` for keys that don't expire. Web sign-in keys last 30 days.
+       */
+      expires_at?: string | null;
       /** Format: uuid */
       id: string;
       /** Format: date-time */
@@ -571,6 +623,11 @@ export interface components {
       attempt_id: string;
       exercise: components['schemas']['ExerciseRef'];
       score: components['schemas']['Score'];
+    };
+    /** @description How clients can sign in. */
+    AuthConfig: {
+      /** @description The OAuth client ID to give Google Identity Services, or `null` when sign-in with Google is off. */
+      google_client_id?: string | null;
     };
     /** @description A node of the category tree. */
     Category: {
@@ -723,8 +780,8 @@ export interface components {
     /** @description Every error response has this shape. */
     ErrorBody: {
       /**
-       * @description Machine-readable code: `bad_request`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate_limited`
-       *     or `internal`.
+       * @description Machine-readable code: `bad_request`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `rate_limited`,
+       *     `unavailable` or `internal`.
        */
       error: string;
       message: string;
@@ -807,6 +864,10 @@ export interface components {
       answer: string;
       /** @example q1 */
       item_id: string;
+    };
+    GoogleSignIn: {
+      /** @description The ID token (JWT) Google Identity Services returns as `credential`. */
+      id_token: string;
     };
     ImportResult: {
       /** @description Slugs of the categories created for topics. */
@@ -1136,6 +1197,16 @@ export interface components {
       total: number;
       /** Format: int64 */
       wrong: number;
+    };
+    /** @description A signed-in user's new key and profile. */
+    SignIn: {
+      /**
+       * @description A key named "web sign-in" that expires after 30 days. Send it as `Authorization: Bearer <key>`; to sign out,
+       *     revoke it with `DELETE /v1/keys/{key.id}`.
+       */
+      key: components['schemas']['NewApiKey'];
+      /** @description The same as `GET /v1/me`. */
+      me: components['schemas']['Me'];
     };
     /** @description How the student does on one skill (the items' `skill`), across exercises. */
     SkillProgress: {
@@ -1655,6 +1726,77 @@ export interface operations {
       };
       /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
       429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
+  getAuthConfig: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AuthConfig'];
+        };
+      };
+    };
+  };
+  signInWithGoogle: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['GoogleSignIn'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SignIn'];
+        };
+      };
+      /** @description Invalid, expired or unverified ID token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Not a user, and registration is closed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Sign-in with Google is not configured on this server */
+      503: {
         headers: {
           [name: string]: unknown;
         };
