@@ -150,3 +150,50 @@ test('a teacher makes a student a teacher, and back', async ({ page, request }, 
   await expect(page.getByText(`Promo ${run} is a student again`)).toBeVisible();
   await expect(row).toHaveCount(0);
 });
+
+test('a teacher shares a link with one student, who sees it under Links', async ({ page, request }, info) => {
+  test.skip(!teacherKey, 'set TEACHER_KEY');
+  const tag = `${run}-${info.project.name}`;
+  const make = async (name: string) => {
+    const s = await call(request, 'POST', '/v1/students', teacherKey, {
+      email: `link-${name}-${tag}@example.com`,
+      name: `${name} ${tag}`,
+      level: 'B2',
+      send_key: false,
+    });
+    const { key } = await call(request, 'POST', `/v1/students/${s.id}/keys`, teacherKey, {});
+    return { ...s, key };
+  };
+  const ola = await make('Ola');
+  const piotr = await make('Piotr');
+
+  await signIn(page, teacherKey);
+  await page.goto('/links');
+  await page.getByRole('button', { name: 'Share a link' }).click();
+  const form = page.locator('form', { has: page.getByRole('heading', { name: 'Share a link' }) });
+  await form.getByLabel('Address').fill(`https://example.org/podcast-${tag}`);
+  await form.getByLabel('Title').fill(`Podcast ${tag}`);
+  await form.getByLabel('Level').selectOption('B1');
+  await form.getByLabel('Up to').selectOption('B2');
+  await form.getByLabel('Selected students').check();
+  await form.getByRole('checkbox', { name: `Ola ${tag}` }).check();
+  await form.getByRole('button', { name: 'Share', exact: true }).click();
+  await expect(page.getByText('Link shared with 1 student')).toBeVisible();
+  await expect(page.locator('article', { hasText: `Podcast ${tag}` }).getByText(`Ola ${tag}`)).toBeVisible();
+  await info.attach('teacher-links', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
+
+  await openMenu(page);
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await signIn(page, ola.key);
+  await page.getByRole('link', { name: 'Links', exact: true }).click();
+  await expect(page.getByRole('link', { name: `Podcast ${tag} ↗` })).toBeVisible();
+  await info.attach('student-links', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
+
+  await openMenu(page);
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await signIn(page, piotr.key);
+  await page.goto('/links');
+  await page.getByRole('button', { name: 'All levels' }).click();
+  await expect(page.getByRole('heading', { name: 'Links' })).toBeVisible();
+  await expect(page.getByText(`Podcast ${tag}`)).toHaveCount(0);
+});

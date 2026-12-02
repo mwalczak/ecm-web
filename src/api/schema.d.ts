@@ -370,14 +370,15 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * List shared links.
-     * @description Every link teachers have shared, by section, newest first within a section. Teachers only.
+     * List links.
+     * @description Teachers see every link, with whom it is shared; students see the links shared with all students or with them.
+     *     By category (general links last), newest first.
      */
     get: operations['listLinks'];
     put?: never;
     /**
      * Share a link.
-     * @description Each page can be shared once; sharing it again answers 409 and says who shared it.
+     * @description Teachers only. Each page can be shared once; sharing it again answers 409 and says who shared it.
      */
     post: operations['createLink'];
     delete?: never;
@@ -396,11 +397,17 @@ export interface paths {
     get?: never;
     put?: never;
     post?: never;
-    /** Delete a link. */
+    /**
+     * Delete a link.
+     * @description Teachers only.
+     */
     delete: operations['deleteLink'];
     options?: never;
     head?: never;
-    /** Update a link. */
+    /**
+     * Update a link.
+     * @description Teachers only. Also changes who it is shared with.
+     */
     patch: operations['updateLink'];
     trace?: never;
   };
@@ -725,6 +732,11 @@ export interface components {
       exercise: components['schemas']['ExerciseRef'];
       score: components['schemas']['Score'];
     };
+    /**
+     * @description Who sees a link besides teachers.
+     * @enum {string}
+     */
+    Audience: 'teachers' | 'all_students' | 'selected_students';
     /** @description How clients can sign in. */
     AuthConfig: {
       /** @description The OAuth client ID to give Google Identity Services, or `null` when sign-in with Google is off. */
@@ -868,8 +880,14 @@ export interface components {
       name?: string | null;
     };
     CreateLink: {
+      audience?: components['schemas']['Audience'] | null;
+      /** @description Category id or slug; none for a general link. */
+      category?: string | null;
       description?: string | null;
-      section: string;
+      level?: components['schemas']['Level'] | null;
+      level_max?: components['schemas']['Level'] | null;
+      /** @description For `selected_students`: who sees it. */
+      student_ids?: string[];
       title: string;
       url: string;
     };
@@ -1041,20 +1059,21 @@ export interface components {
      * @enum {string}
      */
     Level: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
-    /** @description A web page a teacher shared with the other teachers. */
+    /** @description A web page teachers shared: with each other, with every student, or with some students. */
     Link: {
+      audience: components['schemas']['Audience'];
+      category?: components['schemas']['CategoryRef'] | null;
       /** Format: date-time */
       created_at: string;
       /** @description What it is good for. */
       description?: string | null;
       /** Format: uuid */
       id: string;
-      /**
-       * @description A group such as "Listening" or "Grammar websites".
-       * @example Listening
-       */
-      section: string;
+      level?: components['schemas']['Level'] | null;
+      level_max?: components['schemas']['Level'] | null;
       shared_by?: components['schemas']['UserRef'] | null;
+      /** @description For `selected_students`: who sees it. Teachers only; students get an empty list. */
+      students: components['schemas']['UserRef'][];
       /** @example BBC Learning English */
       title: string;
       /** Format: date-time */
@@ -1451,9 +1470,15 @@ export interface components {
       title?: string | null;
     };
     UpdateLink: {
+      audience?: components['schemas']['Audience'] | null;
+      /** @description Category id or slug; `null` makes it a general link. */
+      category?: string | null;
       /** @description An empty string clears it. */
       description?: string | null;
-      section?: string | null;
+      level?: components['schemas']['Level'] | null;
+      level_max?: components['schemas']['Level'] | null;
+      /** @description For `selected_students`: replaces who sees it. */
+      student_ids?: string[] | null;
       title?: string | null;
       url?: string | null;
     };
@@ -2920,8 +2945,14 @@ export interface operations {
   listLinks: {
     parameters: {
       query?: {
-        /** @description Only this section (case-insensitive). */
-        section?: string;
+        /** @description Category id or slug; includes its subcategories. */
+        category?: string;
+        /** @description Links for this level: those whose range covers it, and links for all levels. */
+        level?: components['schemas']['Level'];
+        /** @description Teachers: only links with this audience. */
+        audience?: components['schemas']['Audience'];
+        /** @description Teachers: the links this student sees (shared with all students or with them). */
+        student?: string;
         /** @description Part of the title, description or address. */
         q?: string;
       };
@@ -2949,8 +2980,8 @@ export interface operations {
           'application/json': components['schemas']['ErrorBody'];
         };
       };
-      /** @description Forbidden */
-      403: {
+      /** @description Not Found */
+      404: {
         headers: {
           [name: string]: unknown;
         };

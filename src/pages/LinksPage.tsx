@@ -1,11 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { api, unwrap, type Schemas } from '../api/client';
+import { useSearchParams } from 'react-router-dom';
+import { api, LEVELS, unwrap, type Level, type Schemas } from '../api/client';
+import { CategorySelect } from '../components/CategorySelect';
+import { StudentPicker } from '../components/StudentPicker';
 import { useToast } from '../components/Toast';
-import { Empty, Loaded, PageHead } from '../components/ui';
-import { formatDate } from '../format';
+import { Empty, LevelBadge, Loaded, PageHead } from '../components/ui';
+import { displayName, formatDate } from '../format';
+import { useIsTeacher, useMe } from '../session';
 
 type Link = Schemas['Link'];
+type Audience = Schemas['Audience'];
+
+const AUDIENCES: { value: Audience; label: string }[] = [
+  { value: 'teachers', label: 'Teachers only' },
+  { value: 'all_students', label: 'All students' },
+  { value: 'selected_students', label: 'Selected students' },
+];
 
 function host(url: string): string {
   try {
@@ -15,65 +26,122 @@ function host(url: string): string {
   }
 }
 
-/** Web pages teachers share with each other, by section. */
-export function LinksPage() {
-  const [q, setQ] = useState('');
-  const [section, setSection] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
-  const all = useQuery({ queryKey: ['links'], queryFn: () => unwrap(api.GET('/v1/links')) });
-  const links = all.data ?? [];
-  const sections = [...new Set(links.map((l) => l.section))].sort((a, b) => a.localeCompare(b));
-  const needle = q.trim().toLowerCase();
-  const shown = links.filter(
-    (l) =>
-      (!section || l.section === section) &&
-      (!needle || [l.title, l.description ?? '', l.url].some((t) => t.toLowerCase().includes(needle))),
-  );
-  const grouped = sections
-    .map((s) => ({ section: s, links: shown.filter((l) => l.section === s) }))
-    .filter((g) => g.links.length > 0);
+/** Links grouped by category, general links last. */
+function byCategory(links: Link[]): { title: string; links: Link[] }[] {
+  const groups: { title: string; links: Link[] }[] = [];
+  for (const l of links) {
+    const title = l.category?.path ?? 'General';
+    const group = groups.find((g) => g.title === title);
+    if (group) group.links.push(l);
+    else groups.push({ title, links: [l] });
+  }
+  return groups;
+}
 
+export function LinksPage() {
+  return useIsTeacher() ? <TeacherLinks /> : <StudentLinks />;
+}
+
+/** Teachers: every link, who it is shared with, and sharing new ones. */
+function TeacherLinks() {
+  const [params, setParams] = useSearchParams();
+  const [adding, setAdding] = useState(false);
+  const filters = {
+    q: params.get('q') ?? '',
+    category: params.get('category') ?? '',
+    level: (params.get('level') ?? '') as Level | '',
+    audience: (params.get('audience') ?? '') as Audience | '',
+    student: params.get('student') ?? '',
+  };
+  const set = (key: keyof typeof filters, value: string) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  };
+  const links = useQuery({
+    queryKey: ['links', filters],
+    queryFn: () =>
+      unwrap(
+        api.GET('/v1/links', {
+          params: {
+            query: {
+              q: filters.q || undefined,
+              category: filters.category || undefined,
+              level: filters.level || undefined,
+              audience: filters.audience || undefined,
+              student: filters.student || undefined,
+            },
+          },
+        }),
+      ),
+    placeholderData: (previous) => previous,
+  });
+  const students = useQuery({
+    queryKey: ['students', 'all'],
+    queryFn: () => unwrap(api.GET('/v1/students', { params: { query: { limit: 200 } } })),
+  });
+  const filtered = Object.values(filters).some(Boolean);
   return (
     <div className="stack">
       <PageHead
         title="Links"
-        sub="Useful pages teachers share with each other: dictionaries, listening, videos, games."
+        sub="Useful pages: keep them for teachers, or share them with all students or chosen ones."
         actions={
           <button className="btn accent" onClick={() => setAdding((a) => !a)}>
             {adding ? 'Close' : 'Share a link'}
           </button>
         }
       />
-      {adding && <LinkForm sections={sections} onDone={() => setAdding(false)} />}
-      <div className="row">
+      {adding && <LinkForm onDone={() => setAdding(false)} />}
+      <div className="filters">
         <input
           type="search"
           placeholder="Search titles, descriptions, addresses"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          style={{ maxWidth: 340 }}
+          aria-label="Search"
+          value={filters.q}
+          onChange={(e) => set('q', e.target.value)}
         />
-        <div className="row" style={{ gap: 6 }} role="group" aria-label="Sections">
-          <button className={`btn small ${section ? 'ghost' : ''}`} onClick={() => setSection(null)}>
-            All
-          </button>
-          {sections.map((s) => (
-            <button key={s} className={`btn small ${section === s ? '' : 'ghost'}`} onClick={() => setSection(s)}>
-              {s} <span className="muted">{links.filter((l) => l.section === s).length}</span>
-            </button>
+        <CategorySelect value={filters.category} onChange={(v) => set('category', v)} empty="All categories" />
+        <select aria-label="Level" value={filters.level} onChange={(e) => set('level', e.target.value)}>
+          <option value="">All levels</option>
+          {LEVELS.map((l) => (
+            <option key={l} value={l}>
+              For {l}
+            </option>
           ))}
-        </div>
+        </select>
+        <select aria-label="Who sees it" value={filters.audience} onChange={(e) => set('audience', e.target.value)}>
+          <option value="">Anyone</option>
+          {AUDIENCES.map((a) => (
+            <option key={a.value} value={a.value}>
+              {a.label}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Shared with student"
+          value={filters.student}
+          onChange={(e) => set('student', e.target.value)}
+        >
+          <option value="">Any student</option>
+          {(students.data?.items ?? []).map((s) => (
+            <option key={s.id} value={s.id}>
+              Seen by {displayName(s)}
+            </option>
+          ))}
+        </select>
       </div>
-      <Loaded query={all}>
-        {() =>
-          grouped.length === 0 ? (
-            <Empty>{links.length === 0 ? 'Nothing shared yet. Share the first useful page.' : 'No links match.'}</Empty>
+      <Loaded query={links}>
+        {(list) =>
+          list.length === 0 ? (
+            <Empty>{filtered ? 'No links match.' : 'Nothing shared yet. Share the first useful page.'}</Empty>
           ) : (
-            grouped.map((g) => (
-              <section key={g.section} className="stack" style={{ gap: 10 }}>
-                <h2>{g.section}</h2>
+            byCategory(list).map((g) => (
+              <section key={g.title} className="stack" style={{ gap: 10 }}>
+                <h2>{g.title}</h2>
                 {g.links.map((l) => (
-                  <LinkCard key={l.id} link={l} sections={sections} />
+                  <LinkCard key={l.id} link={l} editable />
                 ))}
               </section>
             ))
@@ -84,7 +152,65 @@ export function LinksPage() {
   );
 }
 
-function LinkCard({ link, sections }: { link: Link; sections: string[] }) {
+/** Students: the links shared with them, for their level by default. */
+function StudentLinks() {
+  const me = useMe().data;
+  const [mine, setMine] = useState(true);
+  const level = mine ? (me?.level ?? undefined) : undefined;
+  const links = useQuery({
+    queryKey: ['links', 'me', level ?? 'all'],
+    queryFn: () => unwrap(api.GET('/v1/links', { params: { query: { level } } })),
+  });
+  return (
+    <div className="stack">
+      <PageHead
+        title="Links"
+        sub="Pages your teacher recommends: reading, listening, dictionaries and more."
+        actions={
+          me?.level && (
+            <div className="row" role="group" aria-label="Level">
+              <button className={`btn small ${mine ? '' : 'ghost'}`} onClick={() => setMine(true)}>
+                For my level ({me.level})
+              </button>
+              <button className={`btn small ${mine ? 'ghost' : ''}`} onClick={() => setMine(false)}>
+                All levels
+              </button>
+            </div>
+          )
+        }
+      />
+      <Loaded query={links}>
+        {(list) =>
+          list.length === 0 ? (
+            <Empty>{mine && me?.level ? 'Nothing for your level yet. Try “All levels”.' : 'Nothing shared yet.'}</Empty>
+          ) : (
+            byCategory(list).map((g) => (
+              <section key={g.title} className="stack" style={{ gap: 10 }}>
+                <h2>{g.title}</h2>
+                {g.links.map((l) => (
+                  <LinkCard key={l.id} link={l} />
+                ))}
+              </section>
+            ))
+          )
+        }
+      </Loaded>
+    </div>
+  );
+}
+
+function AudienceBadge({ link }: { link: Link }) {
+  if (link.audience === 'teachers') return <span className="badge grey">Teachers only</span>;
+  if (link.audience === 'all_students') return <span className="badge green">All students</span>;
+  const names = link.students.map((s) => s.name ?? 'student');
+  return (
+    <span className="badge" title={names.join(', ')}>
+      {names.length <= 2 ? names.join(', ') : `${names.length} students`}
+    </span>
+  );
+}
+
+function LinkCard({ link, editable }: { link: Link; editable?: boolean }) {
   const [editing, setEditing] = useState(false);
   const toast = useToast();
   const client = useQueryClient();
@@ -96,98 +222,176 @@ function LinkCard({ link, sections }: { link: Link; sections: string[] }) {
     },
     onError: toast.fail,
   });
-  if (editing) return <LinkForm link={link} sections={sections} onDone={() => setEditing(false)} />;
+  if (editing) return <LinkForm link={link} onDone={() => setEditing(false)} />;
   return (
     <article className="card row" style={{ padding: 16, alignItems: 'flex-start' }}>
-      <div style={{ flex: 1, minWidth: 220 }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
         <a href={link.url} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 800, fontSize: '1.05rem' }}>
           {link.title} ↗
         </a>
-        <div className="small muted">{host(link.url)}</div>
+        <div className="small muted" style={{ overflowWrap: 'anywhere' }}>
+          {host(link.url)}
+        </div>
         {link.description && <p style={{ marginTop: 6 }}>{link.description}</p>}
-        <div className="small muted" style={{ marginTop: 6 }}>
-          Shared{link.shared_by?.name && ` by ${link.shared_by.name}`} · {formatDate(link.created_at)}
+        <div className="row small" style={{ gap: 6, marginTop: 8 }}>
+          {link.level ? (
+            <LevelBadge level={link.level} max={link.level_max} />
+          ) : (
+            <span className="badge grey">All levels</span>
+          )}
+          {editable && <AudienceBadge link={link} />}
+          <span className="muted">
+            {link.shared_by?.name && `${link.shared_by.name} · `}
+            {formatDate(link.created_at)}
+          </span>
         </div>
       </div>
-      <div className="row" style={{ gap: 6 }}>
-        <button className="btn ghost small" onClick={() => setEditing(true)}>
-          Edit
-        </button>
-        <button
-          className="btn danger small"
-          disabled={remove.isPending}
-          onClick={() => confirm(`Delete "${link.title}"?`) && remove.mutate()}
-        >
-          Delete
-        </button>
-      </div>
+      {editable && (
+        <div className="row" style={{ gap: 6 }}>
+          <button className="btn ghost small" onClick={() => setEditing(true)}>
+            Edit
+          </button>
+          <button
+            className="btn danger small"
+            disabled={remove.isPending}
+            onClick={() => confirm(`Delete "${link.title}"?`) && remove.mutate()}
+          >
+            Delete
+          </button>
+        </div>
+      )}
     </article>
   );
 }
 
-function LinkForm({ link, sections, onDone }: { link?: Link; sections: string[]; onDone: () => void }) {
+function LinkForm({ link, onDone }: { link?: Link; onDone: () => void }) {
   const toast = useToast();
   const client = useQueryClient();
   const [form, setForm] = useState({
     url: link?.url ?? '',
     title: link?.title ?? '',
-    section: link?.section ?? '',
     description: link?.description ?? '',
+    category: link?.category?.slug ?? '',
+    level: (link?.level ?? '') as Level | '',
+    level_max: (link?.level_max ?? '') as Level | '',
+    audience: (link?.audience ?? 'teachers') as Audience,
+    student_ids: link?.students.map((s) => s.id) ?? [],
   });
   const save = useMutation({
-    mutationFn: () =>
-      link
-        ? unwrap(api.PATCH('/v1/links/{id}', { params: { path: { id: link.id } }, body: form }))
-        : unwrap(api.POST('/v1/links', { body: { ...form, description: form.description || null } })),
-    onSuccess: () => {
+    mutationFn: () => {
+      const body = {
+        ...form,
+        category: form.category || null,
+        level: form.level || null,
+        level_max: (form.level && form.level_max) || null,
+        student_ids: form.audience === 'selected_students' ? form.student_ids : [],
+      };
+      return link
+        ? unwrap(api.PATCH('/v1/links/{id}', { params: { path: { id: link.id } }, body }))
+        : unwrap(api.POST('/v1/links', { body: { ...body, description: body.description || null } }));
+    },
+    onSuccess: (saved) => {
       client.invalidateQueries({ queryKey: ['links'] });
-      toast.ok(link ? 'Saved' : 'Link shared');
+      toast.ok(
+        link
+          ? 'Saved'
+          : saved.audience === 'teachers'
+            ? 'Link shared with teachers'
+            : saved.audience === 'all_students'
+              ? 'Link shared with all students'
+              : `Link shared with ${saved.students.length} ${saved.students.length === 1 ? 'student' : 'students'}`,
+      );
       onDone();
     },
     onError: toast.fail,
   });
-  const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
+  const set = (k: 'url' | 'title' | 'description') => (e: { target: { value: string } }) =>
+    setForm({ ...form, [k]: e.target.value });
   function submit(e: FormEvent) {
     e.preventDefault();
+    if (form.audience === 'selected_students' && form.student_ids.length === 0) {
+      toast.fail(new Error('Choose at least one student, or share with all students.'));
+      return;
+    }
     save.mutate();
   }
   return (
-    <form className="card stack" style={{ gap: 12 }} onSubmit={submit}>
+    <form className="card stack" style={{ gap: 14 }} onSubmit={submit}>
       <h3>{link ? 'Edit link' : 'Share a link'}</h3>
+      <label className="field">
+        <span>Address</span>
+        <input type="url" required placeholder="https://…" value={form.url} onChange={set('url')} autoFocus={!link} />
+      </label>
       <div className="form-grid">
-        <label className="field" style={{ gridColumn: '1 / -1' }}>
-          <span>Address</span>
-          <input type="url" required placeholder="https://…" value={form.url} onChange={set('url')} autoFocus={!link} />
-        </label>
         <label className="field">
           <span>Title</span>
           <input type="text" required value={form.title} onChange={set('title')} />
         </label>
         <label className="field">
           <span>
-            Section <span className="hint">choose or type a new one</span>
+            Category <span className="hint">optional</span>
           </span>
-          <input
-            type="text"
-            required
-            list="link-sections"
-            placeholder="e.g. Listening"
-            value={form.section}
-            onChange={set('section')}
+          <CategorySelect
+            value={form.category}
+            onChange={(category) => setForm({ ...form, category })}
+            empty="No category (general)"
           />
-          <datalist id="link-sections">
-            {sections.map((s) => (
-              <option key={s} value={s} />
-            ))}
-          </datalist>
         </label>
+        <label className="field">
+          <span>Level</span>
+          <select
+            value={form.level}
+            onChange={(e) => setForm({ ...form, level: e.target.value as Level | '', level_max: '' })}
+          >
+            <option value="">All levels</option>
+            {LEVELS.map((l) => (
+              <option key={l}>{l}</option>
+            ))}
+          </select>
+        </label>
+        {form.level && (
+          <label className="field">
+            <span>
+              Up to <span className="hint">for a range</span>
+            </span>
+            <select
+              value={form.level_max}
+              onChange={(e) => setForm({ ...form, level_max: e.target.value as Level | '' })}
+            >
+              <option value="">–</option>
+              {LEVELS.filter((l) => l > form.level).map((l) => (
+                <option key={l}>{l}</option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
       <label className="field">
         <span>
-          Description <span className="hint">what it's good for, which level</span>
+          Description <span className="hint">what it's good for</span>
         </span>
         <textarea rows={2} value={form.description} onChange={set('description')} />
       </label>
+      <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
+        <legend style={{ fontWeight: 700, fontSize: '0.9rem', marginBottom: 6 }}>Who sees it</legend>
+        <div className="row">
+          {AUDIENCES.map((a) => (
+            <label key={a.value} className={`choice${form.audience === a.value ? ' selected' : ''}`}>
+              <input
+                type="radio"
+                name="audience"
+                value={a.value}
+                checked={form.audience === a.value}
+                onChange={() => setForm({ ...form, audience: a.value })}
+              />
+              {a.label}
+            </label>
+          ))}
+        </div>
+        {form.audience === 'selected_students' && (
+          <StudentPicker value={form.student_ids} onChange={(student_ids) => setForm({ ...form, student_ids })} />
+        )}
+      </fieldset>
       <div className="form-actions" style={{ marginTop: 0 }}>
         <button type="button" className="btn ghost" onClick={onDone}>
           Cancel

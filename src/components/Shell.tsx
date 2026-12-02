@@ -127,6 +127,7 @@ function StudentLinks() {
       </NavLink>
       <NavLink to="/progress">Progress</NavLink>
       <NavLink to="/exercises">Exercises</NavLink>
+      <NavLink to="/links">Links</NavLink>
     </>
   );
 }

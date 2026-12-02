@@ -341,6 +341,15 @@ code,
   }
   .nav a.active::after {
     bottom: 0;
+    left: 8px;
+    right: 8px;
+  }
+  .nav {
+    gap: 0;
+  }
+  .nav a {
+    padding: 8px;
+    font-size: 0.95rem;
   }
   .main {
     padding: 20px 16px 48px;
@@ -473,6 +482,7 @@ code,
   font-weight: 400;
 }
 input[type='text'],
+input[type='url'],
 input[type='email'],
 input[type='password'],
 input[type='date'],
@@ -911,4 +921,34 @@ table.table {
   font: 0.95rem/1.6 var(--font);
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 10px;
+}
+.picker {
+  display: grid;
+  gap: 6px;
+  max-height: 240px;
+  overflow-y: auto;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.choice.selected {
+  border-color: var(--blue);
+  background: var(--blue-tint);
 }
