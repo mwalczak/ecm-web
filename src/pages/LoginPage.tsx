@@ -11,7 +11,6 @@ export function LoginPage() {
   const clientId = config.data?.google_client_id ?? null;
   const button = useRef<HTMLDivElement>(null);
   const [value, setValue] = useState('');
-  const [pasting, setPasting] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
@@ -63,8 +62,9 @@ export function LoginPage() {
     }
   }
 
-  // Without Google (not configured, or the API is unreachable), pasting a key is the only way.
-  const showKeyForm = pasting || (!config.isLoading && !clientId);
+  // Signing in is with Google. Only without it (not configured, e.g. in development, or the API is unreachable)
+  // can a key from the welcome e-mail be pasted instead.
+  const showKeyForm = !config.isLoading && !clientId;
 
   return (
     <div className="login">
@@ -78,8 +78,10 @@ export function LoginPage() {
             </p>
           )}
         </div>
-        {clientId && <div ref={button} style={{ minHeight: 44 }} aria-busy={busy} />}
-        {showKeyForm ? (
+        {clientId && (
+          <div ref={button} style={{ minHeight: 44, display: 'flex', justifyContent: 'center' }} aria-busy={busy} />
+        )}
+        {showKeyForm && (
           <>
             <p className="muted">
               Paste the personal key from your welcome e-mail. It starts with <code>ecm_u_</code>.
@@ -93,19 +95,13 @@ export function LoginPage() {
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
                 required
-                autoFocus={!clientId}
+                autoFocus
               />
             </label>
-            <button className={clientId ? 'btn ghost' : 'btn'} disabled={busy || !value.trim()}>
+            <button className="btn" disabled={busy || !value.trim()}>
               {busy ? 'Checking…' : 'Sign in with a key'}
             </button>
           </>
-        ) : (
-          clientId && (
-            <button type="button" className="link-btn" onClick={() => setPasting(true)}>
-              Sign in with a key instead
-            </button>
-          )
         )}
         {error != null && <ErrorBox error={error} />}
         {!clientId && <p className="muted small">No key? Ask your teacher to add you.</p>}
