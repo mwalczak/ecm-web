@@ -60,6 +60,7 @@ function TeacherNav() {
       <NavLink to="/students">Students</NavLink>
       <NavLink to="/exercises">Exercises</NavLink>
       <NavLink to="/categories">Categories</NavLink>
+      <NavLink to="/links">Links</NavLink>
       <NavLink to="/review">Review{waiting > 0 && <span className="count">{waiting}</span>}</NavLink>
       <NavLink to="/agents">Agents</NavLink>
     </>
