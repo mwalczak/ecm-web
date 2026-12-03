@@ -1,0 +1,174 @@
+/**
+ * Polish for the interface, keyed by the English in `t()`. Plurals (from `tn()`) are keyed by the English plural and
+ * give three forms: 1, 2–4 (but not 12–14), and the rest.
+ */
+export const PL: Record<string, string | [string, string, string]> = {
+  // Dates and names
+  'due today': 'termin dziś',
+  'due tomorrow': 'termin jutro',
+  'due {date}': 'termin {date}',
+  'due in {n} days': ['termin za {n} dzień', 'termin za {n} dni', 'termin za {n} dni'],
+  '{n} days overdue': ['{n} dzień po terminie', '{n} dni po terminie', '{n} dni po terminie'],
+  'No name': 'Bez imienia',
+
+  // Errors
+  'This page doesn’t exist.': 'Ta strona nie istnieje.',
+  'Go home': 'Wróć na start',
+  'Your key is not valid any more. Sign in again.': 'Twój klucz jest już nieważny. Zaloguj się ponownie.',
+  'Too many requests. Wait a moment and try again.': 'Za dużo zapytań. Poczekaj chwilę i spróbuj ponownie.',
+  'Something went wrong on the server. Try again in a moment.':
+    'Coś poszło nie tak po stronie serwera. Spróbuj za chwilę.',
+  "Can't reach the server. Check your connection.": 'Brak połączenia z serwerem. Sprawdź internet.',
+  'Something went wrong.': 'Coś poszło nie tak.',
+  Loading: 'Ładowanie',
+
+  // Menu
+  Main: 'Główne',
+  Menu: 'Menu',
+  'Sign out': 'Wyloguj się',
+  Profile: 'Profil',
+  '{name}: profile and keys': '{name}: profil i klucze',
+  'My lessons': 'Moje lekcje',
+  Progress: 'Postępy',
+  Exercises: 'Ćwiczenia',
+  Links: 'Linki',
+  Language: 'Język',
+
+  // Sign in
+  'Sign in': 'Zaloguj się',
+  'Use your Google account. New here? Signing in with Google lets you join as a student.':
+    'Użyj konta Google. Jesteś tu pierwszy raz? Logując się przez Google, dołączysz jako uczeń.',
+  'Paste the personal key from your welcome e-mail. It starts with':
+    'Wklej osobisty klucz z e-maila powitalnego. Zaczyna się od',
+  'Your key': 'Twój klucz',
+  'Sign in with a key': 'Zaloguj się kluczem',
+  'No key? Ask your teacher to add you.': 'Nie masz klucza? Poproś nauczyciela, żeby cię dodał.',
+  'Checking…': 'Sprawdzam…',
+
+  // Home
+  'Hello, {name}!': 'Cześć, {name}!',
+  'Hello!': 'Cześć!',
+  'Your exercises, soonest due first.': 'Twoje ćwiczenia, od najbliższego terminu.',
+  'To do': 'Do zrobienia',
+  'Waiting for review': 'Czeka na sprawdzenie',
+  Done: 'Gotowe',
+  'Nothing to do right now. Your teacher will add exercises soon.':
+    'Na razie nie masz nic do zrobienia. Nauczyciel wkrótce doda ćwiczenia.',
+  'Recently done': 'Ostatnio zrobione',
+  'Nothing finished yet.': 'Jeszcze nic nie skończone.',
+  Start: 'Zacznij',
+  Open: 'Otwórz',
+  'last tried {date}': 'ostatnio {date}',
+  'No level': 'Bez poziomu',
+  Level: 'Poziom',
+
+  // Exercises
+  'Exercises from your teacher and the ones you made.': 'Ćwiczenia od nauczyciela i te przygotowane samodzielnie.',
+  'Search titles': 'Szukaj w tytułach',
+  'All categories': 'Wszystkie kategorie',
+  'Choose a category': 'Wybierz kategorię',
+  'All levels': 'Wszystkie poziomy',
+  'No exercises match.': 'Brak pasujących ćwiczeń.',
+  'No exercises yet.': 'Nie ma jeszcze ćwiczeń.',
+  'Show more': 'Pokaż więcej',
+  '{n} questions': ['{n} pytanie', '{n} pytania', '{n} pytań'],
+  '{n} attempts': ['{n} podejście', '{n} podejścia', '{n} podejść'],
+  'Your attempts': 'Twoje podejścia',
+  'Open the recording': 'Otwórz nagranie',
+  'Your answer': 'Twoja odpowiedź',
+  'Write your answer': 'Napisz odpowiedź',
+  'Show a hint': 'Pokaż podpowiedź',
+  '{answered} of {total} answered': 'Odpowiedzi: {answered} z {total}',
+  'Check my answers': 'Sprawdź odpowiedzi',
+  '{n} questions unanswered. Unanswered questions count as wrong. Submit anyway?': [
+    '{n} pytanie bez odpowiedzi. Pytania bez odpowiedzi liczą się jako błędne. Wysłać mimo to?',
+    '{n} pytania bez odpowiedzi. Pytania bez odpowiedzi liczą się jako błędne. Wysłać mimo to?',
+    '{n} pytań bez odpowiedzi. Pytania bez odpowiedzi liczą się jako błędne. Wysłać mimo to?',
+  ],
+
+  // Results
+  'Checked! Your teacher will look at the open answers.': 'Sprawdzone! Nauczyciel obejrzy odpowiedzi otwarte.',
+  'Perfect score!': 'Wszystko dobrze!',
+  'Great work!': 'Świetna robota!',
+  'Done. Go through the mistakes below.': 'Gotowe. Przejrzyj błędy poniżej.',
+  'Submitted {date}': 'Wysłane {date}',
+  'Try again': 'Spróbuj ponownie',
+  '{n} to review': '{n} do sprawdzenia',
+  Correct: 'Dobrze',
+  Wrong: 'Źle',
+  'Waiting for teacher': 'Czeka na nauczyciela',
+  'no answer': 'brak odpowiedzi',
+  Example: 'Przykład',
+  Answer: 'Odpowiedź',
+  Skill: 'Umiejętność',
+  Why: 'Dlaczego',
+  Note: 'Uwaga',
+  'Note for {language} speakers': 'Uwaga (język {language})',
+  Teacher: 'Nauczyciel',
+
+  // Progress
+  "How you're doing, and the mistakes worth another look.": 'Jak ci idzie i błędy, do których warto wrócić.',
+  'Your mistakes': 'Twoje błędy',
+  'No answers yet. Progress shows up after the first exercise.':
+    'Nie ma jeszcze odpowiedzi. Postępy pojawią się po pierwszym ćwiczeniu.',
+  answers: 'odpowiedzi',
+  correct: 'poprawnych',
+  mistakes: 'błędów',
+  'waiting for review': 'czeka na sprawdzenie',
+  'By category': 'Według kategorii',
+  '{n} answers': ['{n} odpowiedź', '{n} odpowiedzi', '{n} odpowiedzi'],
+  'last {date}': 'ostatnio {date}',
+  'Skills to work on': 'Umiejętności do poprawy',
+  'No skills tagged yet.': 'Brak oznaczonych umiejętności.',
+  '{wrong} wrong of {answered}': '{wrong} błędnych z {answered}',
+  'last wrong {date}': 'ostatni błąd {date}',
+  'No mistakes yet.': 'Jeszcze żadnych błędów.',
+
+  // Links
+  General: 'Ogólne',
+  'Pages your teacher recommends: reading, listening, dictionaries and more.':
+    'Strony polecane przez nauczyciela: czytanie, słuchanie, słowniki i więcej.',
+  'For my level ({level})': 'Dla mojego poziomu ({level})',
+  'Nothing for your level yet. Try “All levels”.': 'Nic jeszcze dla twojego poziomu. Sprawdź „Wszystkie poziomy”.',
+  'Nothing shared yet.': 'Nic jeszcze nie udostępniono.',
+  Read: 'Przeczytane',
+  Undo: 'Cofnij',
+  'Mark as read': 'Oznacz jako przeczytane',
+
+  // Profile
+  'The language of menus and buttons. Exercises stay in English.':
+    'Język menu i przycisków. Ćwiczenia zostają po angielsku.',
+  'About you': 'O tobie',
+  Name: 'Imię i nazwisko',
+  'Native language': 'Język ojczysty',
+  'code, e.g. pl': 'kod, np. pl',
+  'Your goals': 'Twoje cele',
+  'what you need English for; exercises are made with this in mind':
+    'do czego potrzebujesz angielskiego; ćwiczenia są pod to przygotowywane',
+  Save: 'Zapisz',
+  Saved: 'Zapisano',
+
+  // Keys
+  'API keys': 'Klucze API',
+  'Give a key to an AI agent so it can read your history and prepare exercises.':
+    'Daj klucz agentowi AI, żeby mógł czytać twoją historię i przygotowywać ćwiczenia.',
+  'Agents read': 'Agenci korzystają z',
+  'the lesson-prep guide': 'przewodnika do przygotowania lekcji',
+  'Use one key per agent and revoke any you no longer use.':
+    'Używaj osobnego klucza dla każdego agenta i unieważniaj te, których już nie używasz.',
+  'Copy the new key now': 'Skopiuj nowy klucz teraz',
+  'it won’t be shown again.': 'nie zostanie pokazany ponownie.',
+  Copy: 'Kopiuj',
+  Copied: 'Skopiowano',
+  'Unnamed key': 'Klucz bez nazwy',
+  'Created {date}': 'Utworzony {date}',
+  'last used {date}': 'ostatnio użyty {date}',
+  'revoked {date}': 'unieważniony {date}',
+  'Revoke “{name}”? Anything using it stops working.':
+    'Unieważnić „{name}”? Wszystko, co go używa, przestanie działać.',
+  Revoke: 'Unieważnij',
+  "What it's for, e.g. Claude agent": 'Do czego służy, np. agent Claude',
+  'Key name': 'Nazwa klucza',
+  'New key': 'Nowy klucz',
+  'Key revoked': 'Klucz unieważniony',
+};

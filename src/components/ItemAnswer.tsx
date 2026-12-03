@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Item } from '../api/client';
+import { t } from '../i18n';
 
 /** One item to answer: options to pick, a gap to fill, or a free answer. */
 export function ItemAnswer({
@@ -45,7 +46,7 @@ export function ItemAnswer({
           <input
             type="text"
             aria-labelledby={`${id}-prompt`}
-            placeholder="Your answer"
+            placeholder={t('Your answer')}
             autoComplete="off"
             spellCheck={false}
             value={value}
@@ -56,7 +57,7 @@ export function ItemAnswer({
         {item.type === 'open' && (
           <textarea
             aria-labelledby={`${id}-prompt`}
-            placeholder="Write your answer"
+            placeholder={t('Write your answer')}
             value={value}
             onChange={(e) => onChange(e.target.value)}
           />
@@ -71,7 +72,7 @@ export function ItemAnswer({
               onClick={() => setShowHint(true)}
               style={{ justifySelf: 'start' }}
             >
-              Show a hint
+              {t('Show a hint')}
             </button>
           ))}
       </div>

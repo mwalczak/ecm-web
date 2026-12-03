@@ -18,6 +18,7 @@ import {
 import { formatDate, skillName } from '../format';
 import { useIsTeacher } from '../session';
 import { DoExercise } from './DoExercise';
+import { t } from '../i18n';
 
 export function ExercisePage() {
   const { id = '' } = useParams();
@@ -43,7 +44,7 @@ function StudentExercise({ exercise }: { exercise: Exercise }) {
     <div className="stack">
       {previous.length > 0 && (
         <section className="card">
-          <h3>Your attempts</h3>
+          <h3>{t('Your attempts')}</h3>
           <ul className="list">
             {previous.map((a) => (
               <li key={a.id} className="row">

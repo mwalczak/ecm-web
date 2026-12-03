@@ -4,12 +4,18 @@ import { NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { api, unwrap } from '../api/client';
 import { signOut, useKey, useMe, useSessionReset } from '../session';
 import { ErrorBox, Spinner } from './ui';
+import { setLang, t, type Lang } from '../i18n';
 
 export function Shell() {
   useSessionReset();
   const key = useKey();
   const me = useMe();
   const location = useLocation();
+  // The account's language; teachers' pages are in English.
+  const lang: Lang | undefined = me.data && (me.data.role === 'student' && me.data.ui_language === 'pl' ? 'pl' : 'en');
+  useEffect(() => {
+    if (lang) setLang(lang);
+  }, [lang]);
   if (!key) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   if (me.isPending) return <Spinner />;
   if (me.error) {
@@ -22,7 +28,7 @@ export function Shell() {
   const teacher = me.data.role === 'teacher';
   return (
     <>
-      <Header teacher={teacher} name={me.data.name || 'Profile'} />
+      <Header teacher={teacher} name={me.data.name || t('Profile')} />
       <main className="main">
         <Outlet />
       </main>
@@ -70,14 +76,14 @@ function Header({ teacher, name }: { teacher: boolean; name: string }) {
         <NavLink to="/" className="brand" aria-label="Connect English Method: home">
           <img src="/logo.png" alt="Connect English Method" width={54} height={42} />
         </NavLink>
-        <nav className={`nav${teacher ? ' collapsible' : ''}`} aria-label="Main">
+        <nav className={`nav${teacher ? ' collapsible' : ''}`} aria-label={t('Main')}>
           {teacher ? <TeacherLinks waiting={waiting} /> : <StudentLinks />}
         </nav>
         {teacher && <SettingsMenu />}
         <div className="who">
           <NavLink to="/profile">{name}</NavLink>
           <button className="link-btn" onClick={() => void signOut()}>
-            Sign out
+            {t('Sign out')}
           </button>
         </div>
         <button className="menu-toggle" aria-expanded={open} aria-controls="menu" onClick={() => setOpen((o) => !o)}>
@@ -85,11 +91,11 @@ function Header({ teacher, name }: { teacher: boolean; name: string }) {
           <span className="menu-icon" aria-hidden="true">
             {open ? '✕' : '☰'}
           </span>
-          Menu
+          {t('Menu')}
         </button>
       </div>
       {open && (
-        <nav id="menu" className="menu" aria-label="Menu">
+        <nav id="menu" className="menu" aria-label={t('Menu')}>
           {teacher && (
             <>
               <TeacherLinks waiting={waiting} />
@@ -100,9 +106,9 @@ function Header({ teacher, name }: { teacher: boolean; name: string }) {
             </>
           )}
           <div className="menu-account">
-            <NavLink to="/profile">{name}: profile and keys</NavLink>
+            <NavLink to="/profile">{t('{name}: profile and keys', { name })}</NavLink>
             <button className="link-btn" onClick={() => void signOut()}>
-              Sign out
+              {t('Sign out')}
             </button>
           </div>
         </nav>
@@ -185,11 +191,11 @@ function StudentLinks() {
   return (
     <>
       <NavLink to="/" end>
-        My lessons
+        {t('My lessons')}
       </NavLink>
-      <NavLink to="/progress">Progress</NavLink>
-      <NavLink to="/exercises">Exercises</NavLink>
-      <NavLink to="/links">Links</NavLink>
+      <NavLink to="/progress">{t('Progress')}</NavLink>
+      <NavLink to="/exercises">{t('Exercises')}</NavLink>
+      <NavLink to="/links">{t('Links')}</NavLink>
     </>
   );
 }

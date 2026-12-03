@@ -4,6 +4,7 @@ import { api, unwrap, type Assignment } from '../api/client';
 import { CategoryPath, DueBadge, Empty, LevelBadge, Loaded, PageHead, StatusBadge } from '../components/ui';
 import { formatDate } from '../format';
 import { useMe } from '../session';
+import { t } from '../i18n';
 
 export function StudentHome() {
   const me = useMe().data;
@@ -20,18 +21,18 @@ export function StudentHome() {
   return (
     <div className="stack">
       <PageHead
-        title={`Hello${me?.name ? `, ${me.name.split(' ')[0]}` : ''}!`}
-        sub="Your exercises, soonest due first."
+        title={me?.name ? t('Hello, {name}!', { name: me.name.split(' ')[0] ?? me.name }) : t('Hello!')}
+        sub={t('Your exercises, soonest due first.')}
         actions={<LevelBadge level={me?.level} />}
       />
       <section className="card">
         <div className="card-head">
-          <h2>To do</h2>
+          <h2>{t('To do')}</h2>
         </div>
         <Loaded query={open}>
           {(page) =>
             page.items.length === 0 ? (
-              <Empty>Nothing to do right now. Your teacher will add exercises soon.</Empty>
+              <Empty>{t('Nothing to do right now. Your teacher will add exercises soon.')}</Empty>
             ) : (
               <ul className="list">
                 {page.items.map((a) => (
@@ -43,11 +44,11 @@ export function StudentHome() {
         </Loaded>
       </section>
       <section className="card">
-        <h2>Recently done</h2>
+        <h2>{t('Recently done')}</h2>
         <Loaded query={done}>
           {(page) =>
             page.items.length === 0 ? (
-              <p className="muted">Nothing finished yet.</p>
+              <p className="muted">{t('Nothing finished yet.')}</p>
             ) : (
               <ul className="list">
                 {page.items.map((a) => (
@@ -63,7 +64,7 @@ export function StudentHome() {
 }
 
 function AssignmentRow({ assignment: a }: { assignment: Assignment }) {
-  const action = a.status === 'assigned' ? 'Start' : 'Open';
+  const action = a.status === 'assigned' ? t('Start') : t('Open');
   return (
     <li className="row">
       <div style={{ flex: 1, minWidth: 220 }}>
@@ -75,7 +76,9 @@ function AssignmentRow({ assignment: a }: { assignment: Assignment }) {
           <LevelBadge level={a.exercise.level} max={a.exercise.level_max} />
           <StatusBadge status={a.status} />
           {a.status !== 'completed' && <DueBadge dueOn={a.due_on} />}
-          {a.last_attempt_at && <span className="muted">last tried {formatDate(a.last_attempt_at)}</span>}
+          {a.last_attempt_at && (
+            <span className="muted">{t('last tried {date}', { date: formatDate(a.last_attempt_at) })}</span>
+          )}
         </div>
         {a.note && (
           <p className="small muted" style={{ marginTop: 4 }}>

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api, unwrap } from '../api/client';
+import { t } from '../i18n';
 
 /** Every category by path, valued by slug. */
 export function CategorySelect({
@@ -20,7 +21,7 @@ export function CategorySelect({
   const sorted = [...(categories.data ?? [])].sort((a, b) => a.path.localeCompare(b.path));
   return (
     <select value={value} onChange={(e) => onChange(e.target.value)} required={required}>
-      <option value="">{empty ?? 'Choose a category'}</option>
+      <option value="">{empty ?? t('Choose a category')}</option>
       {sorted.map((c) => (
         <option key={c.id} value={c.slug}>
           {c.path}

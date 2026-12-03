@@ -5,45 +5,46 @@ import { api, unwrap, type Mistake, type Progress } from '../api/client';
 import { formatDate, percent, skillName } from '../format';
 import { AnswerResult } from './AnswerResult';
 import { Empty, Loaded, Meter } from './ui';
+import { t, tn } from '../i18n';
 
 /** Totals, categories (weakest first) and skills (most mistakes first). */
 export function ProgressSummary({ progress }: { progress: Progress }) {
   const { totals } = progress;
   const graded = totals.correct + totals.wrong;
-  if (totals.total === 0) return <Empty>No answers yet. Progress shows up after the first exercise.</Empty>;
+  if (totals.total === 0) return <Empty>{t('No answers yet. Progress shows up after the first exercise.')}</Empty>;
   return (
     <div className="stack">
       <div className="stats">
         <div className="stat">
           <b>{totals.total}</b>
-          <span>answers</span>
+          <span>{t('answers')}</span>
         </div>
         <div className="stat">
           <b>{percent(graded ? totals.correct / graded : null)}</b>
-          <span>correct</span>
+          <span>{t('correct')}</span>
         </div>
         <div className="stat">
           <b>{totals.wrong}</b>
-          <span>mistakes</span>
+          <span>{t('mistakes')}</span>
         </div>
         {totals.pending > 0 && (
           <div className="stat">
             <b>{totals.pending}</b>
-            <span>waiting for review</span>
+            <span>{t('waiting for review')}</span>
           </div>
         )}
       </div>
       <div className="grid-2">
         <section className="card">
-          <h3>By category</h3>
+          <h3>{t('By category')}</h3>
           <ul className="list">
             {progress.categories.map((c) => (
               <li key={c.category.id} className="progress-row">
                 <div>
                   <div style={{ fontWeight: 700 }}>{c.category.path}</div>
                   <div className="muted small">
-                    {c.answered} answers · {c.attempts} {c.attempts === 1 ? 'attempt' : 'attempts'} · last{' '}
-                    {formatDate(c.last_practised_at)}
+                    {tn(c.answered, '{n} answer', '{n} answers')} · {tn(c.attempts, '{n} attempt', '{n} attempts')} ·{' '}
+                    {t('last {date}', { date: formatDate(c.last_practised_at) })}
                   </div>
                 </div>
                 <Meter value={c.accuracy} />
@@ -53,9 +54,9 @@ export function ProgressSummary({ progress }: { progress: Progress }) {
           </ul>
         </section>
         <section className="card">
-          <h3>Skills to work on</h3>
+          <h3>{t('Skills to work on')}</h3>
           {progress.skills.length === 0 ? (
-            <p className="muted">No skills tagged yet.</p>
+            <p className="muted">{t('No skills tagged yet.')}</p>
           ) : (
             <ul className="list">
               {progress.skills.slice(0, 12).map((s) => (
@@ -63,8 +64,8 @@ export function ProgressSummary({ progress }: { progress: Progress }) {
                   <div>
                     <div style={{ fontWeight: 700 }}>{skillName(s.skill)}</div>
                     <div className="muted small">
-                      {s.wrong} wrong of {s.answered}
-                      {s.last_wrong_at && ` · last wrong ${formatDate(s.last_wrong_at)}`}
+                      {t('{wrong} wrong of {answered}', { wrong: s.wrong, answered: s.answered })}
+                      {s.last_wrong_at && ` · ${t('last wrong {date}', { date: formatDate(s.last_wrong_at) })}`}
                     </div>
                   </div>
                   <Meter value={s.accuracy} />
@@ -92,7 +93,7 @@ export function MistakeList({ studentId }: { studentId: string }) {
     <Loaded query={query}>
       {(page) =>
         page.items.length === 0 ? (
-          <Empty>No mistakes yet. 🎉</Empty>
+          <Empty>{t('No mistakes yet.')} 🎉</Empty>
         ) : (
           <div className="stack">
             {page.items.map((m, i) => (
@@ -100,7 +101,7 @@ export function MistakeList({ studentId }: { studentId: string }) {
             ))}
             {page.next_offset != null && (
               <button className="btn ghost" onClick={() => setLimit((l) => l + 20)}>
-                Show more
+                {t('Show more')}
               </button>
             )}
           </div>

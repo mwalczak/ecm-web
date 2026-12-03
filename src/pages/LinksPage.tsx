@@ -8,6 +8,7 @@ import { useToast } from '../components/Toast';
 import { Empty, LevelBadge, Loaded, PageHead } from '../components/ui';
 import { displayName, formatDate } from '../format';
 import { useIsTeacher, useMe } from '../session';
+import { t } from '../i18n';
 
 type Link = Schemas['Link'];
 type Audience = Schemas['Audience'];
@@ -30,7 +31,7 @@ function host(url: string): string {
 function byCategory(links: Link[]): { title: string; links: Link[] }[] {
   const groups: { title: string; links: Link[] }[] = [];
   for (const l of links) {
-    const title = l.category?.path ?? 'General';
+    const title = l.category?.path ?? t('General');
     const group = groups.find((g) => g.title === title);
     if (group) group.links.push(l);
     else groups.push({ title, links: [l] });
@@ -164,16 +165,16 @@ function StudentLinks() {
   return (
     <div className="stack">
       <PageHead
-        title="Links"
-        sub="Pages your teacher recommends: reading, listening, dictionaries and more."
+        title={t('Links')}
+        sub={t('Pages your teacher recommends: reading, listening, dictionaries and more.')}
         actions={
           me?.level && (
-            <div className="row" role="group" aria-label="Level">
+            <div className="row" role="group" aria-label={t('Level')}>
               <button className={`btn small ${mine ? '' : 'ghost'}`} onClick={() => setMine(true)}>
-                For my level ({me.level})
+                {t('For my level ({level})', { level: me.level })}
               </button>
               <button className={`btn small ${mine ? 'ghost' : ''}`} onClick={() => setMine(false)}>
-                All levels
+                {t('All levels')}
               </button>
             </div>
           )
@@ -182,7 +183,9 @@ function StudentLinks() {
       <Loaded query={links}>
         {(list) =>
           list.length === 0 ? (
-            <Empty>{mine && me?.level ? 'Nothing for your level yet. Try “All levels”.' : 'Nothing shared yet.'}</Empty>
+            <Empty>
+              {mine && me?.level ? t('Nothing for your level yet. Try “All levels”.') : t('Nothing shared yet.')}
+            </Empty>
           ) : (
             byCategory(list).map((g) => (
               <section key={g.title} className="stack" style={{ gap: 10 }}>
@@ -258,7 +261,7 @@ function LinkCard({ link, editable }: { link: Link; editable?: boolean }) {
           {link.level ? (
             <LevelBadge level={link.level} max={link.level_max} />
           ) : (
-            <span className="badge grey">All levels</span>
+            <span className="badge grey">{t('All levels')}</span>
           )}
           {editable && <AudienceBadge link={link} />}
           {editable && link.audience !== 'teachers' && <ReadBy link={link} />}
@@ -271,14 +274,14 @@ function LinkCard({ link, editable }: { link: Link; editable?: boolean }) {
       {!editable &&
         (read ? (
           <div className="row" style={{ gap: 8 }}>
-            <span className="badge green">✓ Read</span>
+            <span className="badge green">✓ {t('Read')}</span>
             <button className="link-btn small" disabled={setRead.isPending} onClick={() => setRead.mutate(false)}>
-              Undo
+              {t('Undo')}
             </button>
           </div>
         ) : (
           <button className="btn ghost small" disabled={setRead.isPending} onClick={() => setRead.mutate(true)}>
-            Mark as read
+            {t('Mark as read')}
           </button>
         ))}
       {editable && (

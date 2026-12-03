@@ -7,6 +7,7 @@ import { useToast } from '../components/Toast';
 import { BackLink, Loaded, PageHead, ScoreRing, ScoreText } from '../components/ui';
 import { formatDate } from '../format';
 import { useIsTeacher } from '../session';
+import { t } from '../i18n';
 
 export function AttemptPage() {
   const { id = '' } = useParams();
@@ -26,25 +27,25 @@ function AttemptView({ attempt }: { attempt: Attempt }) {
   const { score } = attempt;
   const headline =
     score.pending > 0
-      ? 'Checked! Your teacher will look at the open answers.'
+      ? t('Checked! Your teacher will look at the open answers.')
       : score.correct === score.total
-        ? 'Perfect score!'
+        ? t('Perfect score!')
         : score.correct / Math.max(score.total, 1) >= 0.8
-          ? 'Great work!'
-          : 'Done. Go through the mistakes below.';
+          ? t('Great work!')
+          : t('Done. Go through the mistakes below.');
   return (
     <div className="stack">
       <div>
         <BackLink to={teacher ? `/students/${attempt.student.id}` : '/'}>
-          {teacher ? (attempt.student.name ?? 'Student') : 'My lessons'}
+          {teacher ? (attempt.student.name ?? 'Student') : t('My lessons')}
         </BackLink>
         <PageHead
           title={attempt.exercise_title}
-          sub={`${teacher ? `${attempt.student.name ?? 'Student'} · ` : ''}Submitted ${formatDate(attempt.created_at)}`}
+          sub={`${teacher ? `${attempt.student.name ?? 'Student'} · ` : ''}${t('Submitted {date}', { date: formatDate(attempt.created_at) })}`}
           actions={
             !teacher && (
               <Link className="btn ghost" to={`/exercises/${attempt.exercise_id}`}>
-                Try again
+                {t('Try again')}
               </Link>
             )
           }

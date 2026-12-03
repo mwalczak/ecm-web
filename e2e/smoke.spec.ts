@@ -225,3 +225,38 @@ test('a teacher assigns to a group, skipping a paused student', async ({ page, r
     `Group exercise ${tag}`,
   ]);
 });
+
+test('a student switches the app to Polish, and it stays Polish after signing in again', async ({
+  page,
+  request,
+}, info) => {
+  test.skip(!teacherKey, 'set TEACHER_KEY');
+  const tag = `${run}-${info.project.name}`;
+  const s = await call(request, 'POST', '/v1/students', teacherKey, {
+    email: `lang-${tag}@example.com`,
+    name: `Kasia ${tag}`,
+    level: 'B1',
+    send_key: false,
+  });
+  const { key } = await call(request, 'POST', `/v1/students/${s.id}/keys`, teacherKey, {});
+
+  await signIn(page, key);
+  await page.goto('/profile');
+  await page.getByRole('button', { name: 'Polski' }).click();
+  await expect(page.getByRole('heading', { name: 'Profil' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Polski' })).toHaveAttribute('aria-pressed', 'true');
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: `Cześć, Kasia!` })).toBeVisible();
+  expect((await call(request, 'GET', '/v1/me', key)).ui_language).toBe('pl');
+
+  // On another device (a fresh browser) the account's language applies once signed in.
+  await page.evaluate(() => localStorage.clear());
+  await signIn(page, key);
+  await expect(page.getByRole('heading', { name: `Cześć, Kasia!` })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'pl');
+
+  // And back.
+  await page.goto('/profile');
+  await page.getByRole('button', { name: 'English' }).click();
+  await expect(page.getByRole('heading', { name: 'Profile' })).toBeVisible();
+});

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ErrorBox } from '../components/ui';
 import { loadGoogle, signIn, signInWithGoogle, useAuthConfig, useKey } from '../session';
+import { LanguageSwitch } from '../components/LanguageSwitch';
+import { t, useLang } from '../i18n';
 
 export function LoginPage() {
   const key = useKey();
@@ -13,6 +15,7 @@ export function LoginPage() {
   const [value, setValue] = useState('');
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  const lang = useLang();
 
   useEffect(() => {
     if (!clientId || !button.current) return;
@@ -36,7 +39,7 @@ export function LoginPage() {
           size: 'large',
           shape: 'pill',
           text: 'signin_with',
-          locale: 'en',
+          locale: lang,
           width: 280,
         });
       })
@@ -44,7 +47,7 @@ export function LoginPage() {
     return () => {
       cancelled = true;
     };
-  }, [clientId, from, navigate]);
+  }, [clientId, from, navigate, lang]);
 
   if (key) return <Navigate to={from} replace />;
 
@@ -70,11 +73,12 @@ export function LoginPage() {
     <div className="login">
       <form className="card" onSubmit={submit}>
         <img src="/logo.png" alt="Connect English Method" width={220} height={171} />
+        <LanguageSwitch />
         <div>
-          <h1 style={{ fontSize: '1.4rem' }}>Sign in</h1>
+          <h1 style={{ fontSize: '1.4rem' }}>{t('Sign in')}</h1>
           {clientId && (
             <p className="muted" style={{ marginTop: 6 }}>
-              Use your Google account. New here? Signing in with Google lets you join as a student.
+              {t('Use your Google account. New here? Signing in with Google lets you join as a student.')}
             </p>
           )}
         </div>
@@ -84,10 +88,10 @@ export function LoginPage() {
         {showKeyForm && (
           <>
             <p className="muted">
-              Paste the personal key from your welcome e-mail. It starts with <code>ecm_u_</code>.
+              {t('Paste the personal key from your welcome e-mail. It starts with')} <code>ecm_u_</code>.
             </p>
             <label className="field">
-              <span>Your key</span>
+              <span>{t('Your key')}</span>
               <input
                 type="password"
                 autoComplete="current-password"
@@ -99,12 +103,12 @@ export function LoginPage() {
               />
             </label>
             <button className="btn" disabled={busy || !value.trim()}>
-              {busy ? 'Checking…' : 'Sign in with a key'}
+              {busy ? t('Checking…') : t('Sign in with a key')}
             </button>
           </>
         )}
         {error != null && <ErrorBox error={error} />}
-        {!clientId && <p className="muted small">No key? Ask your teacher to add you.</p>}
+        {!clientId && <p className="muted small">{t('No key? Ask your teacher to add you.')}</p>}
       </form>
     </div>
   );

@@ -25,6 +25,7 @@ import { StudentsPage } from './pages/StudentsPage';
 import { TeacherHome } from './pages/TeacherHome';
 import { createQueryClient } from './query';
 import { useIsTeacher } from './session';
+import { getLang, t, useLang } from './i18n';
 
 function Home() {
   return useIsTeacher() ? <TeacherHome /> : <StudentHome />;
@@ -33,7 +34,7 @@ function Home() {
 function NotFound() {
   return (
     <Empty>
-      This page doesn’t exist. <Link to="/">Go home</Link>
+      {t('This page doesn’t exist.')} <Link to="/">{t('Go home')}</Link>
     </Empty>
   );
 }
@@ -64,11 +65,18 @@ const router = createBrowserRouter([
   },
 ]);
 
+/** Pages re-render in the new language when it is switched. */
+function App() {
+  const lang = useLang();
+  return <RouterProvider key={lang} router={router} />;
+}
+
+document.documentElement.lang = getLang();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={createQueryClient()}>
       <ToastProvider>
-        <RouterProvider router={router} />
+        <App />
       </ToastProvider>
     </QueryClientProvider>
   </StrictMode>,

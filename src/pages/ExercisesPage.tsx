@@ -6,6 +6,7 @@ import { CategorySelect } from '../components/CategorySelect';
 import { CategoryPath, DueBadge, Empty, LevelBadge, Loaded, PageHead, StatusBadge } from '../components/ui';
 import { formatDate } from '../format';
 import { useIsTeacher } from '../session';
+import { t, tn } from '../i18n';
 
 export function ExercisesPage() {
   const teacher = useIsTeacher();
@@ -40,8 +41,8 @@ export function ExercisesPage() {
   return (
     <div className="stack">
       <PageHead
-        title="Exercises"
-        sub={teacher ? 'Your library. Agents add to it too.' : 'Exercises from your teacher and the ones you made.'}
+        title={t('Exercises')}
+        sub={teacher ? 'Your library. Agents add to it too.' : t('Exercises from your teacher and the ones you made.')}
         actions={
           teacher && (
             <Link className="btn accent" to="/exercises/new">
@@ -53,16 +54,16 @@ export function ExercisesPage() {
       <div className="row">
         <input
           type="search"
-          placeholder="Search titles"
+          placeholder={t('Search titles')}
           value={q}
           onChange={(e) => set('q', e.target.value)}
           style={{ maxWidth: 260 }}
         />
         <div style={{ width: 280 }}>
-          <CategorySelect value={category} onChange={(v) => set('category', v)} empty="All categories" />
+          <CategorySelect value={category} onChange={(v) => set('category', v)} empty={t('All categories')} />
         </div>
         <select value={level} onChange={(e) => set('level', e.target.value)} style={{ width: 'auto' }}>
-          <option value="">All levels</option>
+          <option value="">{t('All levels')}</option>
           {LEVELS.map((l) => (
             <option key={l}>{l}</option>
           ))}
@@ -73,10 +74,10 @@ export function ExercisesPage() {
           page.items.length === 0 ? (
             <Empty>
               {category || level || q
-                ? 'No exercises match.'
+                ? t('No exercises match.')
                 : teacher
-                  ? 'No exercises yet. Create one, import a quiz file, or let an agent prepare some.'
-                  : 'No exercises yet.'}
+                  ? 'No exercises yet. Create one, or let an agent prepare some.'
+                  : t('No exercises yet.')}
             </Empty>
           ) : (
             <div className="stack" style={{ gap: 10 }}>
@@ -85,7 +86,7 @@ export function ExercisesPage() {
               ))}
               {page.next_offset != null && (
                 <button className="btn ghost" onClick={() => setLimit((l) => l + 50)}>
-                  Show more
+                  {t('Show more')}
                 </button>
               )}
             </div>
@@ -110,13 +111,14 @@ function ExerciseRow({ exercise: e, assignment: a }: { exercise: Exercise; assig
           <LevelBadge level={e.level} max={e.level_max} />
           {a && <StatusBadge status={a.status} />}
           {a && a.status !== 'completed' && <DueBadge dueOn={a.due_on} />}
-          {a && a.attempts > 1 && <span className="small muted">{a.attempts} attempts</span>}
+          {a && a.attempts > 1 && <span className="small muted">{tn(a.attempts, '{n} attempt', '{n} attempts')}</span>}
         </div>
         <div className="small" style={{ marginTop: 4 }}>
           <CategoryPath category={e.category} />
           <span className="muted">
             {' '}
-            · {e.items.length} questions{e.author?.name && ` · ${e.author.name}`} · {formatDate(e.created_at)}
+            · {tn(e.items.length, '{n} question', '{n} questions')}
+            {e.author?.name && ` · ${e.author.name}`} · {formatDate(e.created_at)}
           </span>
         </div>
         {skills.length > 0 && (

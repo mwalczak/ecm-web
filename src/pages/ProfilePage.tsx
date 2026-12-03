@@ -5,6 +5,8 @@ import { KeysPanel } from '../components/KeysPanel';
 import { useToast } from '../components/Toast';
 import { LevelBadge, Loaded, PageHead } from '../components/ui';
 import { useMe } from '../session';
+import { LanguageSwitch } from '../components/LanguageSwitch';
+import { t } from '../i18n';
 
 export function ProfilePage() {
   const me = useMe().data;
@@ -15,10 +17,19 @@ export function ProfilePage() {
   });
   return (
     <div className="stack">
-      <PageHead title="Profile" sub={me?.email} />
+      <PageHead title={t('Profile')} sub={me?.email} />
       <div className="grid-2">
         {me?.role === 'student' ? (
-          <Loaded query={student}>{(s) => <StudentProfile student={s} />}</Loaded>
+          <div className="stack">
+            <section className="card stack" style={{ gap: 10 }}>
+              <h3>{t('Language')}</h3>
+              <p className="muted small" style={{ margin: 0 }}>
+                {t('The language of menus and buttons. Exercises stay in English.')}
+              </p>
+              <LanguageSwitch save />
+            </section>
+            <Loaded query={student}>{(s) => <StudentProfile student={s} />}</Loaded>
+          </div>
         ) : (
           <TeacherProfile name={me?.name ?? ''} />
         )}
@@ -40,7 +51,7 @@ function StudentProfile({ student }: { student: Student }) {
     mutationFn: () => unwrap(api.PATCH('/v1/students/{id}', { params: { path: { id: 'me' } }, body: form })),
     onSuccess: () => {
       client.invalidateQueries();
-      toast.ok('Saved');
+      toast.ok(t('Saved'));
     },
     onError: toast.fail,
   });
@@ -51,18 +62,18 @@ function StudentProfile({ student }: { student: Student }) {
   return (
     <form className="card stack" style={{ gap: 12 }} onSubmit={submit}>
       <div className="card-head" style={{ margin: 0 }}>
-        <h3>About you</h3>
+        <h3>{t('About you')}</h3>
         <span className="row small muted">
-          Level <LevelBadge level={student.level} />
+          {t('Level')} <LevelBadge level={student.level} />
         </span>
       </div>
       <label className="field">
-        <span>Name</span>
+        <span>{t('Name')}</span>
         <input type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
       </label>
       <label className="field">
         <span>
-          Native language <span className="hint">code, e.g. pl</span>
+          {t('Native language')} <span className="hint">{t('code, e.g. pl')}</span>
         </span>
         <input
           type="text"
@@ -72,13 +83,14 @@ function StudentProfile({ student }: { student: Student }) {
       </label>
       <label className="field">
         <span>
-          Your goals <span className="hint">what you need English for; exercises are made with this in mind</span>
+          {t('Your goals')}{' '}
+          <span className="hint">{t('what you need English for; exercises are made with this in mind')}</span>
         </span>
         <textarea value={form.goals} onChange={(e) => setForm({ ...form, goals: e.target.value })} />
       </label>
       <div className="form-actions" style={{ marginTop: 0 }}>
         <button className="btn" disabled={save.isPending}>
-          Save
+          {t('Save')}
         </button>
       </div>
     </form>

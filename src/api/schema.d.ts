@@ -514,7 +514,7 @@ export interface paths {
     head?: never;
     /**
      * Update me.
-     * @description Sets your name, shown to teachers and students instead of your e-mail.
+     * @description Sets your name, shown to teachers and students instead of your e-mail, and the language of the web app.
      */
     patch: operations['updateMe'];
     trace?: never;
@@ -1220,6 +1220,8 @@ export interface components {
       name?: string | null;
       native_language?: string | null;
       role: components['schemas']['Role'];
+      /** @description The language of the web app's interface: `en` or `pl`. */
+      ui_language: string;
     };
     Member: {
       /** Format: date-time */
@@ -1588,6 +1590,8 @@ export interface components {
     UpdateMe: {
       /** @description Your name, as others see it. An empty string clears it. */
       name?: string | null;
+      /** @description The language of the web app's interface: `en` or `pl`. */
+      ui_language?: string | null;
     };
     UpdateMember: {
       /** @description Pause (on holiday, on a break) or resume. */
@@ -3938,6 +3942,15 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['Me'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
         };
       };
       /** @description Missing or invalid API key */

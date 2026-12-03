@@ -5,6 +5,7 @@ import { api, unwrap, type Exercise } from '../api/client';
 import { ItemAnswer } from '../components/ItemAnswer';
 import { useToast } from '../components/Toast';
 import { BackLink, CategoryPath, LevelBadge, PageHead } from '../components/ui';
+import { t, tn } from '../i18n';
 
 /** A student answers an exercise. */
 export function DoExercise({ exercise }: { exercise: Exercise }) {
@@ -30,14 +31,24 @@ export function DoExercise({ exercise }: { exercise: Exercise }) {
 
   function send() {
     const missing = exercise.items.length - answered;
-    if (missing > 0 && !confirm(`${missing} unanswered. Unanswered questions count as wrong. Submit anyway?`)) return;
+    if (
+      missing > 0 &&
+      !confirm(
+        tn(
+          missing,
+          '{n} question unanswered. Unanswered questions count as wrong. Submit anyway?',
+          '{n} questions unanswered. Unanswered questions count as wrong. Submit anyway?',
+        ),
+      )
+    )
+      return;
     submit.mutate();
   }
 
   return (
     <div className="stack">
       <div>
-        <BackLink to="/">My lessons</BackLink>
+        <BackLink to="/">{t('My lessons')}</BackLink>
         <PageHead
           title={exercise.title}
           sub={
@@ -51,7 +62,7 @@ export function DoExercise({ exercise }: { exercise: Exercise }) {
       </div>
       {exercise.media_url && (
         <audio controls src={exercise.media_url} style={{ width: '100%' }}>
-          <a href={exercise.media_url}>Open the recording</a>
+          <a href={exercise.media_url}>{t('Open the recording')}</a>
         </audio>
       )}
       {exercise.passage && <div className="passage">{exercise.passage}</div>}
@@ -65,12 +76,10 @@ export function DoExercise({ exercise }: { exercise: Exercise }) {
         />
       ))}
       <div className="submit-bar">
-        <span className="muted">
-          {answered} of {exercise.items.length} answered
-        </span>
+        <span className="muted">{t('{answered} of {total} answered', { answered, total: exercise.items.length })}</span>
         <span className="spacer" />
         <button className="btn accent" onClick={send} disabled={submit.isPending}>
-          {submit.isPending ? 'Checking…' : 'Check my answers'}
+          {submit.isPending ? t('Checking…') : t('Check my answers')}
         </button>
       </div>
     </div>

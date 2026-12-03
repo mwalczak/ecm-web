@@ -3,9 +3,10 @@ import { Link } from 'react-router-dom';
 import type { AssignmentStatus, CategoryRef, Level, Score } from '../api/client';
 import { errorMessage } from '../errors';
 import { dueLabel, levelRange, percent } from '../format';
+import { t } from '../i18n';
 
 export function Spinner() {
-  return <div className="spinner" role="status" aria-label="Loading" />;
+  return <div className="spinner" role="status" aria-label={t('Loading')} />;
 }
 
 export function ErrorBox({ error }: { error: unknown }) {
@@ -42,7 +43,7 @@ export function PageHead({ title, sub, actions }: { title: ReactNode; sub?: Reac
 }
 
 export function LevelBadge({ level, max }: { level?: Level | null; max?: Level | null }) {
-  if (!level) return <span className="badge grey">No level</span>;
+  if (!level) return <span className="badge grey">{t('No level')}</span>;
   return <span className="badge level">{levelRange(level, max)}</span>;
 }
 
@@ -51,10 +52,11 @@ const STATUS: Record<AssignmentStatus, [string, string]> = {
   submitted: ['Waiting for review', 'amber'],
   completed: ['Done', 'green'],
 };
+// For the translation check: t('To do'), t('Waiting for review'), t('Done').
 
 export function StatusBadge({ status }: { status: AssignmentStatus }) {
   const [label, tone] = STATUS[status] ?? [status, 'grey'];
-  return <span className={`badge ${tone}`}>{label}</span>;
+  return <span className={`badge ${tone}`}>{t(label)}</span>;
 }
 
 export function DueBadge({ dueOn }: { dueOn?: string | null }) {
@@ -90,7 +92,7 @@ export function ScoreText({ score }: { score: Score }) {
       <b>
         {score.correct} / {score.total}
       </b>
-      {score.pending > 0 && <span className="muted"> · {score.pending} to review</span>}
+      {score.pending > 0 && <span className="muted"> · {t('{n} to review', { n: score.pending })}</span>}
     </span>
   );
 }
