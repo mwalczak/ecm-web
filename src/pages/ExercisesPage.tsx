@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { api, LEVELS, unwrap, type Exercise, type Level } from '../api/client';
+import { api, LEVELS, unwrap, type Assignment, type Exercise, type Level } from '../api/client';
 import { CategorySelect } from '../components/CategorySelect';
-import { CategoryPath, Empty, LevelBadge, Loaded, PageHead } from '../components/ui';
+import { CategoryPath, DueBadge, Empty, LevelBadge, Loaded, PageHead, StatusBadge } from '../components/ui';
 import { formatDate } from '../format';
 import { useIsTeacher } from '../session';
 
@@ -20,6 +20,13 @@ export function ExercisesPage() {
     else next.delete(key);
     setParams(next, { replace: true });
   };
+  // Students: where they are with each exercise (to do, waiting for review, done).
+  const mine = useQuery({
+    queryKey: ['assignments', 'me', 'all'],
+    queryFn: () => unwrap(api.GET('/v1/assignments', { params: { query: { student: 'me', limit: 200 } } })),
+    enabled: !teacher,
+  });
+  const byExercise = new Map((mine.data?.items ?? []).map((a) => [a.exercise.id, a]));
   const exercises = useQuery({
     queryKey: ['exercises', { category, level, q, limit }],
     queryFn: () =>
@@ -74,7 +81,7 @@ export function ExercisesPage() {
           ) : (
             <div className="stack" style={{ gap: 10 }}>
               {page.items.map((e) => (
-                <ExerciseRow key={e.id} exercise={e} />
+                <ExerciseRow key={e.id} exercise={e} assignment={byExercise.get(e.id)} />
               ))}
               {page.next_offset != null && (
                 <button className="btn ghost" onClick={() => setLimit((l) => l + 50)}>
@@ -89,7 +96,7 @@ export function ExercisesPage() {
   );
 }
 
-function ExerciseRow({ exercise: e }: { exercise: Exercise }) {
+function ExerciseRow({ exercise: e, assignment: a }: { exercise: Exercise; assignment?: Assignment }) {
   const skills = [...new Set(e.items.map((i) => i.skill).filter(Boolean))];
   return (
     <Link
@@ -101,6 +108,9 @@ function ExerciseRow({ exercise: e }: { exercise: Exercise }) {
         <div className="row" style={{ gap: 8 }}>
           <b style={{ fontSize: '1.05rem', color: 'var(--blue)' }}>{e.title}</b>
           <LevelBadge level={e.level} max={e.level_max} />
+          {a && <StatusBadge status={a.status} />}
+          {a && a.status !== 'completed' && <DueBadge dueOn={a.due_on} />}
+          {a && a.attempts > 1 && <span className="small muted">{a.attempts} attempts</span>}
         </div>
         <div className="small" style={{ marginTop: 4 }}>
           <CategoryPath category={e.category} />
