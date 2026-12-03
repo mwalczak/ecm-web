@@ -23,6 +23,18 @@ type DraftItem = {
 let nextKey = 1;
 const letters = 'abcdefghij';
 
+/** "word — meaning" lines (also "word - meaning" or "word: meaning") into key words. */
+export function parseKeyWords(text: string): { word: string; meaning: string | null }[] {
+  return text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const m = /^(.+?)\s*(?:\s[—–-]\s|:\s)\s*(.*)$/.exec(line);
+      return m ? { word: m[1]!.trim(), meaning: m[2]!.trim() || null } : { word: line, meaning: null };
+    });
+}
+
 function newItem(type: ItemType = 'multiple_choice'): DraftItem {
   return {
     key: nextKey++,
@@ -80,6 +92,7 @@ function ExerciseForm({ exercise }: { exercise?: Exercise }) {
     description: exercise?.description ?? '',
     passage: exercise?.passage ?? '',
     media_url: exercise?.media_url ?? '',
+    key_words: (exercise?.key_words ?? []).map((k) => (k.meaning ? `${k.word} — ${k.meaning}` : k.word)).join('\n'),
     l1: exercise?.l1 ?? 'pl',
     rationale: exercise?.rationale ?? '',
   });
@@ -101,6 +114,7 @@ function ExerciseForm({ exercise }: { exercise?: Exercise }) {
       const body = {
         ...meta,
         level_max: meta.level_max || null,
+        key_words: parseKeyWords(meta.key_words),
         items: items.map((i) => ({
           id: i.id || null,
           type: i.type,
@@ -197,12 +211,27 @@ function ExerciseForm({ exercise }: { exercise?: Exercise }) {
             placeholder="e.g. Choose the correct form."
           />
         </label>
-        <details open={!!(meta.passage || meta.media_url)}>
+        <details open={!!(meta.passage || meta.media_url || meta.key_words)}>
           <summary className="link-btn">Reading text or recording</summary>
           <div className="stack" style={{ gap: 12, marginTop: 12 }}>
             <label className="field">
               <span>Text or transcript</span>
               <textarea value={meta.passage} onChange={(e) => setMeta({ ...meta, passage: e.target.value })} rows={6} />
+            </label>
+            <label className="field">
+              <span>
+                Key words{' '}
+                <span className="hint">
+                  one per line, as in the text, with a meaning after a dash: reluctant — not wanting to do something.
+                  They are highlighted for students, who can add them to their vocabulary.
+                </span>
+              </span>
+              <textarea
+                value={meta.key_words}
+                onChange={(e) => setMeta({ ...meta, key_words: e.target.value })}
+                rows={5}
+                placeholder={'reluctant — not wanting to do something\nthrive — to grow and do well'}
+              />
             </label>
             <label className="field">
               <span>Audio or video link</span>

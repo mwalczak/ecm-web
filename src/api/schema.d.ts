@@ -602,8 +602,8 @@ export interface paths {
     };
     /**
      * A student's learning context.
-     * @description The student's profile, progress per category and skill, recent mistakes, open assignments and recent attempts,
-     *     in one call. Made for AI agents preparing the next lesson: with a teacher's key for any student, with a
+     * @description The student's profile, progress per category and skill, recent mistakes, open assignments, recent attempts and
+     *     the vocabulary they are learning, in one call. Made for AI agents preparing the next lesson: with a teacher's key for any student, with a
      *     student's key for `me`.
      */
     get: operations['getStudentContext'];
@@ -676,6 +676,31 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/students/{id}/vocabulary': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List a student's vocabulary.
+     * @description Newest first, or with `due=true` the words to practise today, least known first.
+     */
+    get: operations['listVocabulary'];
+    put?: never;
+    /**
+     * Add a word to a student's vocabulary.
+     * @description Students add to their own list; teachers to any student's. New words are due for practice at once. A word already
+     *     on the list (ignoring case) is a 409.
+     */
+    post: operations['addVocabulary'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/teachers': {
     parameters: {
       query?: never;
@@ -715,12 +740,64 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/vocabulary/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remove a word. */
+    delete: operations['deleteVocabulary'];
+    options?: never;
+    head?: never;
+    /** Update a word. */
+    patch: operations['updateVocabulary'];
+    trace?: never;
+  };
+  '/v1/vocabulary/{id}/reviews': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Record a practice of a word.
+     * @description Remembered: the word moves up a stage and comes back after 1, 3, 7, 14, then 30 days. Forgotten: back to stage 0,
+     *     due again tomorrow.
+     */
+    post: operations['reviewVocabulary'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
     AddMembers: {
       student_ids: string[];
+    };
+    AddWord: {
+      /** @description A sentence using the word. */
+      example?: string | null;
+      /**
+       * Format: uuid
+       * @description The exercise (reading) the word came from.
+       */
+      exercise_id?: string | null;
+      /** @description A short explanation in simple English, or a translation. */
+      meaning?: string | null;
+      /** @example reluctant */
+      word: string;
     };
     /** @description One answer, with a copy of the item as it was when answered. */
     Answer: {
@@ -958,6 +1035,11 @@ export interface components {
        */
       due_on?: string | null;
       items: components['schemas']['ItemInput'][];
+      /**
+       * @description Words in the passage worth learning at this level (up to 50), e.g. `[{"word": "reluctant", "meaning": "not
+       *     wanting to do something"}]`. Use the form found in the passage, so apps can highlight it.
+       */
+      key_words?: components['schemas']['KeyWord'][];
       /** @description The language of the items' `l1_note`s, e.g. `pl`. */
       l1?: string | null;
       level: components['schemas']['Level'];
@@ -1062,6 +1144,11 @@ export interface components {
       /** Format: uuid */
       id: string;
       items: components['schemas']['Item'][];
+      /**
+       * @description Words in the `passage` worth learning at this level, with their meaning. Apps highlight them, and students can
+       *     add them to their vocabulary list.
+       */
+      key_words: components['schemas']['KeyWord'][];
       /** @description The language the items' `l1_note`s are written for, e.g. `pl`. */
       l1?: string | null;
       /** @description The level, or the lower end of the range `level`–`level_max`. */
@@ -1128,7 +1215,7 @@ export interface components {
     Info: {
       /** @description The guide AI agents follow to prepare lessons and practise with a student. */
       agent_guide_url?: string | null;
-      /** @description The API's public base URL (`PUBLIC_URL`), e.g. `https://ecm.walczaki.com`; `null` when not configured. */
+      /** @description The API's public base URL (`PUBLIC_URL`), e.g. `https://api.connectenglishmethod.com`; `null` when not configured. */
       api_url?: string | null;
       /** @description Human-readable API documentation. */
       docs_url?: string | null;
@@ -1176,6 +1263,13 @@ export interface components {
     };
     /** @enum {string} */
     ItemType: 'multiple_choice' | 'gap_fill' | 'open';
+    /** @description A word worth learning in a reading, and what it means. */
+    KeyWord: {
+      /** @description A short explanation in simple English (or a translation). */
+      meaning?: string | null;
+      /** @description As it appears in the passage, e.g. `reluctant` or `look forward to`. */
+      word: string;
+    };
     /**
      * @description A CEFR level.
      * @enum {string}
@@ -1361,6 +1455,11 @@ export interface components {
         /** Format: uuid */
         id: string;
         items: components['schemas']['Item'][];
+        /**
+         * @description Words in the `passage` worth learning at this level, with their meaning. Apps highlight them, and students can
+         *     add them to their vocabulary list.
+         */
+        key_words: components['schemas']['KeyWord'][];
         /** @description The language the items' `l1_note`s are written for, e.g. `pl`. */
         l1?: string | null;
         /** @description The level, or the lower end of the range `level`–`level_max`. */
@@ -1425,6 +1524,52 @@ export interface components {
       /** Format: int64 */
       next_offset?: number | null;
     };
+    /** @description A page of results. `next_offset` is set when there may be more. */
+    Page_VocabularyWord: {
+      items: {
+        added_by?: components['schemas']['UserRef'] | null;
+        /** Format: date-time */
+        created_at: string;
+        /**
+         * Format: date
+         * @description When to practise it next; due when today or earlier.
+         */
+        due_on: string;
+        /** @description A sentence using the word, e.g. from the reading it came from. */
+        example?: string | null;
+        /**
+         * Format: uuid
+         * @description The exercise (reading) the word came from.
+         */
+        exercise_id?: string | null;
+        exercise_title?: string | null;
+        /** Format: uuid */
+        id: string;
+        /** Format: int32 */
+        lapses: number;
+        /** Format: date-time */
+        last_reviewed_at?: string | null;
+        meaning?: string | null;
+        /**
+         * Format: int32
+         * @description Times practised, and times forgotten.
+         */
+        reviews: number;
+        /**
+         * Format: int32
+         * @description How well the student knows it: 0 (new or just forgotten) to 5 (well known).
+         */
+        stage: number;
+        /** Format: uuid */
+        student_id: string;
+        /** Format: date-time */
+        updated_at: string;
+        /** @example reluctant */
+        word: string;
+      }[];
+      /** Format: int64 */
+      next_offset?: number | null;
+    };
     Progress: {
       /** @description Categories practised, weakest (lowest accuracy) first. */
       categories: components['schemas']['CategoryProgress'][];
@@ -1432,6 +1577,10 @@ export interface components {
       skills: components['schemas']['SkillProgress'][];
       /** @description Every answer in the period. */
       totals: components['schemas']['Score'];
+    };
+    Review: {
+      /** @description Whether the student remembered the word. */
+      remembered: boolean;
     };
     ReviewAttempt: {
       answers?: components['schemas']['AnswerReview'][];
@@ -1511,6 +1660,11 @@ export interface components {
       recent_mistakes: components['schemas']['Mistake'][];
       /** @description Profile: level, native language, goals (and the teacher's notes, for teachers). */
       student: components['schemas']['Student'];
+      /**
+       * @description Words on the student's vocabulary list, the least known first (new and forgotten ones, then the most often
+       *     forgotten). Use them in exercises.
+       */
+      vocabulary: components['schemas']['VocabularyWord'][];
     };
     SubmitAttempt: {
       /** @description Items left out count as unanswered (wrong). */
@@ -1556,6 +1710,8 @@ export interface components {
       description?: string | null;
       /** @description Replaces all items. Past attempts keep a copy of the items they answered. */
       items?: components['schemas']['ItemInput'][] | null;
+      /** @description Replaces all key words; `[]` removes them. */
+      key_words?: components['schemas']['KeyWord'][] | null;
       l1?: string | null;
       level?: components['schemas']['Level'] | null;
       level_max?: components['schemas']['Level'] | null;
@@ -1613,6 +1769,13 @@ export interface components {
       /** @description Teachers only. An empty string clears it. */
       notes?: string | null;
     };
+    UpdateWord: {
+      /** @description An empty string clears it. */
+      example?: string | null;
+      /** @description An empty string clears it. */
+      meaning?: string | null;
+      word?: string | null;
+    };
     /** @description A user mentioned in another record. */
     UserRef: {
       /** Format: uuid */
@@ -1626,6 +1789,48 @@ export interface components {
       id: string;
       name?: string | null;
       role: components['schemas']['Role'];
+    };
+    /** @description A word on a student's list. */
+    VocabularyWord: {
+      added_by?: components['schemas']['UserRef'] | null;
+      /** Format: date-time */
+      created_at: string;
+      /**
+       * Format: date
+       * @description When to practise it next; due when today or earlier.
+       */
+      due_on: string;
+      /** @description A sentence using the word, e.g. from the reading it came from. */
+      example?: string | null;
+      /**
+       * Format: uuid
+       * @description The exercise (reading) the word came from.
+       */
+      exercise_id?: string | null;
+      exercise_title?: string | null;
+      /** Format: uuid */
+      id: string;
+      /** Format: int32 */
+      lapses: number;
+      /** Format: date-time */
+      last_reviewed_at?: string | null;
+      meaning?: string | null;
+      /**
+       * Format: int32
+       * @description Times practised, and times forgotten.
+       */
+      reviews: number;
+      /**
+       * Format: int32
+       * @description How well the student knows it: 0 (new or just forgotten) to 5 (well known).
+       */
+      stage: number;
+      /** Format: uuid */
+      student_id: string;
+      /** Format: date-time */
+      updated_at: string;
+      /** @example reluctant */
+      word: string;
     };
   };
   responses: never;
@@ -4345,6 +4550,8 @@ export interface operations {
         attempts?: number;
         /** @description Progress from this time on; default all time. */
         since?: string;
+        /** @description How many vocabulary words to include: 0 to 200, default 50. */
+        vocabulary?: number;
       };
       header?: never;
       path: {
@@ -4625,6 +4832,136 @@ export interface operations {
       };
     };
   };
+  listVocabulary: {
+    parameters: {
+      query?: {
+        /** @description Only words due for practice today, the least known first. */
+        due?: boolean;
+        /** @description Part of the word or its meaning. */
+        q?: string;
+        /** @description 1 to 200, default 50. */
+        limit?: number;
+        offset?: number;
+      };
+      header?: never;
+      path: {
+        /** @description Student id, or `me` */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Page_VocabularyWord'];
+        };
+      };
+      /** @description Missing or invalid API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
+  addVocabulary: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Student id, or `me` */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AddWord'];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['VocabularyWord'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Missing or invalid API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Already on the list */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
   listTeachers: {
     parameters: {
       query?: never;
@@ -4734,6 +5071,177 @@ export interface operations {
       };
       /** @description Set by TEACHER_EMAILS */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
+  deleteVocabulary: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
+  updateVocabulary: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateWord'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['VocabularyWord'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Missing or invalid API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
+  reviewVocabulary: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Review'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['VocabularyWord'];
+        };
+      };
+      /** @description Missing or invalid API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Not Found */
+      404: {
         headers: {
           [name: string]: unknown;
         };

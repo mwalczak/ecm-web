@@ -6,6 +6,7 @@ import { ItemAnswer } from '../components/ItemAnswer';
 import { useToast } from '../components/Toast';
 import { BackLink, CategoryPath, LevelBadge, PageHead } from '../components/ui';
 import { t, tn } from '../i18n';
+import { Passage } from '../components/Passage';
 
 /** A student answers an exercise. */
 export function DoExercise({ exercise }: { exercise: Exercise }) {
@@ -65,7 +66,9 @@ export function DoExercise({ exercise }: { exercise: Exercise }) {
           <a href={exercise.media_url}>{t('Open the recording')}</a>
         </audio>
       )}
-      {exercise.passage && <div className="passage">{exercise.passage}</div>}
+      {exercise.passage && (
+        <Passage text={exercise.passage} keyWords={exercise.key_words} exerciseId={exercise.id} canAdd />
+      )}
       {exercise.items.map((item, i) => (
         <ItemAnswer
           key={item.id}

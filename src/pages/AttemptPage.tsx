@@ -8,6 +8,7 @@ import { BackLink, Loaded, PageHead, ScoreRing, ScoreText } from '../components/
 import { formatDate } from '../format';
 import { useIsTeacher } from '../session';
 import { t } from '../i18n';
+import { Passage } from '../components/Passage';
 
 export function AttemptPage() {
   const { id = '' } = useParams();
@@ -66,7 +67,24 @@ function AttemptView({ attempt }: { attempt: Attempt }) {
       {teacher ? (
         <ReviewForm attempt={attempt} l1={exercise.data?.l1} />
       ) : (
-        attempt.answers.map((a, i) => <AnswerResult key={a.item_id} answer={a} index={i} l1={exercise.data?.l1} />)
+        <>
+          {exercise.data?.passage && (
+            <details open={exercise.data.key_words.length > 0}>
+              <summary className="link-btn">{t('The reading')}</summary>
+              <div style={{ marginTop: 10 }}>
+                <Passage
+                  text={exercise.data.passage}
+                  keyWords={exercise.data.key_words}
+                  exerciseId={exercise.data.id}
+                  canAdd
+                />
+              </div>
+            </details>
+          )}
+          {attempt.answers.map((a, i) => (
+            <AnswerResult key={a.item_id} answer={a} index={i} l1={exercise.data?.l1} />
+          ))}
+        </>
       )}
     </div>
   );

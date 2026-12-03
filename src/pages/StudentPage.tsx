@@ -7,6 +7,7 @@ import { MistakeList, ProgressSummary } from '../components/StudentProgress';
 import { useToast } from '../components/Toast';
 import { BackLink, DueBadge, LevelBadge, Loaded, PageHead, ScoreText, StatusBadge } from '../components/ui';
 import { displayName, formatDate } from '../format';
+import { VocabularyList } from './VocabularyPage';
 
 export function StudentPage() {
   const { id = '' } = useParams();
@@ -19,7 +20,7 @@ export function StudentPage() {
 
 function StudentView({ context }: { context: StudentContext }) {
   const s = context.student;
-  const [tab, setTab] = useState<'overview' | 'mistakes' | 'profile'>('overview');
+  const [tab, setTab] = useState<'overview' | 'mistakes' | 'vocabulary' | 'profile'>('overview');
   return (
     <div className="stack">
       <div>
@@ -33,7 +34,7 @@ function StudentView({ context }: { context: StudentContext }) {
           sub={[s.email, s.native_language && `native: ${s.native_language}`, s.goals].filter(Boolean).join(' · ')}
           actions={
             <div className="row" role="tablist">
-              {(['overview', 'mistakes', 'profile'] as const).map((t) => (
+              {(['overview', 'mistakes', 'vocabulary', 'profile'] as const).map((t) => (
                 <button
                   key={t}
                   role="tab"
@@ -41,7 +42,11 @@ function StudentView({ context }: { context: StudentContext }) {
                   className={`btn small ${tab === t ? '' : 'ghost'}`}
                   onClick={() => setTab(t)}
                 >
-                  {t === 'overview' ? 'Overview' : t === 'mistakes' ? 'Mistakes' : 'Profile & keys'}
+                  {
+                    { overview: 'Overview', mistakes: 'Mistakes', vocabulary: 'Vocabulary', profile: 'Profile & keys' }[
+                      t
+                    ]
+                  }
                 </button>
               ))}
             </div>
@@ -57,6 +62,7 @@ function StudentView({ context }: { context: StudentContext }) {
       </div>
       {tab === 'overview' && <Overview context={context} />}
       {tab === 'mistakes' && <MistakeList studentId={s.id} />}
+      {tab === 'vocabulary' && <VocabularyList studentId={s.id} />}
       {tab === 'profile' && (
         <div className="grid-2">
           <ProfileForm student={s} />

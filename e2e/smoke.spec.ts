@@ -260,3 +260,52 @@ test('a student switches the app to Polish, and it stays Polish after signing in
   await page.getByRole('button', { name: 'English' }).click();
   await expect(page.getByRole('heading', { name: 'Profile' })).toBeVisible();
 });
+
+test('a student adds key words from a reading to their vocabulary and practises them', async ({
+  page,
+  request,
+}, info) => {
+  test.skip(!teacherKey, 'set TEACHER_KEY');
+  const slug = `vocab-${run}-${info.project.name}`;
+  await call(request, 'POST', '/v1/categories', teacherKey, { name: `Reading ${slug}`, slug });
+  const student = await call(request, 'POST', '/v1/students', teacherKey, {
+    email: `${slug}@example.com`,
+    name: 'Ola',
+    level: 'B2',
+    send_key: false,
+  });
+  const { key } = await call(request, 'POST', `/v1/students/${student.id}/keys`, teacherKey, {});
+  const exercise = await call(request, 'POST', '/v1/exercises', teacherKey, {
+    category: slug,
+    level: 'B2',
+    title: `Barbórka ${run}`,
+    passage: 'On 4 December miners celebrate Barbórka. Many miners are reluctant to miss the parade.',
+    key_words: [
+      { word: 'miners', meaning: 'people who work under the ground, digging coal' },
+      { word: 'reluctant', meaning: 'not wanting to do something' },
+    ],
+    items: [{ type: 'gap_fill', prompt: 'Miners celebrate on ___ December.', answers: ['4'] }],
+    assign_to: [student.id],
+  });
+
+  await signIn(page, key);
+  await page.goto(`/exercises/${exercise.id}`);
+  await page.getByRole('button', { name: 'reluctant' }).click();
+  await expect(page.getByText('not wanting to do something')).toBeVisible();
+  await page.getByRole('button', { name: '+ Add to my vocabulary' }).click();
+  await expect(page.getByText('✓ In your vocabulary')).toBeVisible();
+
+  await page.goto('/vocabulary');
+  await expect(page.getByText('1 word to practise today.')).toBeVisible();
+  await expect(page.getByText('“Many miners are reluctant to miss the parade.”')).toBeVisible();
+  await page.getByRole('button', { name: 'Practise now' }).click();
+  await page.getByRole('button', { name: 'Show the meaning' }).click();
+  await page.getByRole('button', { name: 'I remembered' }).click();
+  await expect(page.getByText('You remembered 1 of 1.')).toBeVisible();
+  await page.getByRole('button', { name: 'Back to my vocabulary' }).click();
+  await expect(page.getByText('Nothing to practise today. Add words from readings, or below.')).toBeVisible();
+
+  // The teacher sees it on the student's page.
+  const words = await call(request, 'GET', `/v1/students/${student.id}/vocabulary`, teacherKey);
+  expect(words.items.map((w: { word: string; stage: number }) => [w.word, w.stage])).toEqual([['reluctant', 1]]);
+});

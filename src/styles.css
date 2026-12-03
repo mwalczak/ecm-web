@@ -300,6 +300,9 @@ code,
   }
 }
 
+.show-sm {
+  display: none;
+}
 @media (max-width: 720px) {
   .header-inner {
     flex-wrap: wrap;
@@ -327,6 +330,9 @@ code,
   .hide-sm {
     display: none;
   }
+  .show-sm {
+    display: inline;
+  }
   h1 {
     font-size: 1.5rem;
   }
@@ -339,6 +345,13 @@ code,
   .nav {
     order: 3;
     flex-basis: 100%;
+    gap: 0;
+    justify-content: space-between;
+  }
+  /* Students keep their five tabs on phones: tighter, so they fit. */
+  .nav:not(.collapsible) a {
+    padding: 8px 4px;
+    font-size: 0.88rem;
   }
   .nav a.active::after {
     bottom: 0;
@@ -1050,4 +1063,77 @@ table.table {
 }
 .link-read:hover {
   opacity: 1;
+}
+
+/* Key words in readings */
+.passage .kw {
+  display: inline;
+  padding: 0 2px;
+  margin: 0;
+  border: 0;
+  border-bottom: 2px solid var(--amber);
+  border-radius: 3px;
+  background: var(--amber-tint);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.passage .kw:hover,
+.passage .kw.open {
+  background: #ffe2b0;
+}
+.passage .kw:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+.word-card {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 14px 16px;
+  border-left: 4px solid var(--amber);
+}
+.word-card .word,
+.list .word {
+  font-size: 1.1rem;
+}
+.list .example {
+  font-style: italic;
+}
+
+/* Vocabulary */
+.stage {
+  display: inline-flex;
+  gap: 3px;
+}
+.stage i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.stage i.on {
+  background: var(--green);
+}
+.flashcard {
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  padding: 32px 20px;
+  text-align: center;
+}
+.flashcard .word {
+  font-size: 2rem;
+  line-height: 1.2;
+  color: var(--blue);
+  overflow-wrap: anywhere;
+}
+.flashcard .example {
+  font-style: italic;
+  margin: 0;
+}
+.flashcard .meaning {
+  font-size: 1.15rem;
+  margin: 0;
 }

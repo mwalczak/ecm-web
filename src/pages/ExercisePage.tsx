@@ -19,6 +19,7 @@ import { formatDate, skillName } from '../format';
 import { useIsTeacher } from '../session';
 import { DoExercise } from './DoExercise';
 import { t } from '../i18n';
+import { Passage } from '../components/Passage';
 
 export function ExercisePage() {
   const { id = '' } = useParams();
@@ -119,7 +120,7 @@ function ExerciseDetail({ exercise: e }: { exercise: Exercise }) {
       )}
       <div className="layout main-side">
         <div className="stack">
-          {e.passage && <div className="passage">{e.passage}</div>}
+          {e.passage && <Passage text={e.passage} keyWords={e.key_words} exerciseId={e.id} canAdd={false} />}
           {e.items.map((item, i) => (
             <ItemPreview key={item.id} item={item} index={i} l1={e.l1} />
           ))}

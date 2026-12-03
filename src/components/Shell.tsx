@@ -191,10 +191,12 @@ function StudentLinks() {
   return (
     <>
       <NavLink to="/" end>
-        {t('My lessons')}
+        <span className="hide-sm">{t('My lessons')}</span>
+        <span className="show-sm">{t('Lessons')}</span>
       </NavLink>
       <NavLink to="/progress">{t('Progress')}</NavLink>
       <NavLink to="/exercises">{t('Exercises')}</NavLink>
+      <NavLink to="/vocabulary">{t('Vocabulary')}</NavLink>
       <NavLink to="/links">{t('Links')}</NavLink>
     </>
   );
