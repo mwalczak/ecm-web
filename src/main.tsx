@@ -23,7 +23,6 @@ import { StudentHome } from './pages/StudentHome';
 import { StudentPage } from './pages/StudentPage';
 import { StudentsPage } from './pages/StudentsPage';
 import { TeacherHome } from './pages/TeacherHome';
-import { TeachersPage } from './pages/TeachersPage';
 import { createQueryClient } from './query';
 import { useIsTeacher } from './session';
 
@@ -59,7 +58,6 @@ const router = createBrowserRouter([
       { path: '/categories', element: <CategoriesPage /> },
       { path: '/review', element: <ReviewPage /> },
       { path: '/agents', element: <AgentsPage /> },
-      { path: '/teachers', element: <TeachersPage /> },
       { path: '/links', element: <LinksPage /> },
       { path: '*', element: <NotFound /> },
     ],
