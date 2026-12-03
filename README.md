@@ -2,7 +2,7 @@
 
 The web app of **Connect English Method**: teachers manage students, the category tree and exercises, assign work and
 review open answers; students do their exercises, see what they got wrong and why, and follow their progress. It is a
-thin client of the [ECM API](https://github.com/mwalczak/ecm) (`https://ecm.walczaki.com/docs`).
+thin client of the [ECM API](https://github.com/mwalczak/ecm) (`https://api.connectenglishmethod.com/docs`).
 
 React 19 · Vite · TanStack Query · `openapi-fetch` with types generated from the API's OpenAPI document. Same setup as
 dobre-mleko-web.
@@ -33,7 +33,7 @@ JavaScript origins; see the API's README.
 ```sh
 npm install
 npm run dev            # http://localhost:5173, /api → the API at API_URL (default http://localhost:8080)
-API_URL=https://ecm.walczaki.com npm run dev   # against the live API
+API_URL=https://api.connectenglishmethod.com npm run dev   # against the live API
 ```
 
 Run the API locally as its README describes (`cargo run`), and get a teacher key with
@@ -71,7 +71,7 @@ Repository settings → Secrets and variables → Actions:
 | | |
 |---|---|
 | Secrets `VPS_HOST`, `VPS_SSH_KEY` | As for the API |
-| Variable `WEB_HOST` | The app's domain, e.g. `app.ecm.walczaki.com`, with DNS pointing at the VPS. The deploy stops with an error until it is set. |
+| Variable `WEB_HOST` | The app's domain, e.g. `connectenglishmethod.com`, with DNS pointing at the VPS. The deploy stops with an error until it is set. |
 
 If the pod cannot pull the image, make the `ecm-web` package public under GitHub → Packages → ecm-web → Package
 settings.
