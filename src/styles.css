@@ -1137,3 +1137,14 @@ table.table {
   font-size: 1.15rem;
   margin: 0;
 }
+.passage-wrap {
+  position: relative;
+}
+.floating {
+  position: absolute;
+  z-index: 20;
+}
+.floating .word-card {
+  margin: 0;
+  box-shadow: 0 6px 24px rgb(20 37 58 / 22%);
+}

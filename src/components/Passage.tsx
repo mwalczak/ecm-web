@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, api, unwrap, type Schemas } from '../api/client';
 import { t } from '../i18n';
 import { useToast } from './Toast';
@@ -65,45 +65,32 @@ export function Passage({
   exerciseId: string;
   canAdd: boolean;
 }) {
+  const wrap = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState<KeyWord | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [card, setCard] = useState<{ word: KeyWord; anchor: DOMRect } | null>(null);
   const parts = useMemo(() => splitPassage(text, keyWords), [text, keyWords]);
+  const close = () => setCard(null);
 
   useEffect(() => {
     if (!canAdd) return;
     const onChange = () => {
       const phrase = selectedPhrase(box.current);
-      if (phrase) setSelected(phrase);
+      const range = phrase ? document.getSelection()?.getRangeAt(0) : null;
+      if (phrase && range) {
+        setCard({
+          word: { word: phrase, meaning: matchingMeaning(phrase, keyWords) },
+          anchor: range.getBoundingClientRect(),
+        });
+      }
     };
     document.addEventListener('selectionchange', onChange);
     return () => document.removeEventListener('selectionchange', onChange);
-  }, [canAdd]);
+  }, [canAdd, keyWords]);
 
-  const card: KeyWord | null = selected ? { word: selected, meaning: matchingMeaning(selected, keyWords) } : open;
+  const openWord = card?.word.word.toLowerCase();
   return (
     <div className="stack" style={{ gap: 10 }}>
-      <div className="passage" ref={box}>
-        {parts.map((p, i) =>
-          typeof p === 'string' ? (
-            p
-          ) : (
-            <button
-              key={i}
-              type="button"
-              className={`kw${open?.word.toLowerCase() === p.word.toLowerCase() ? ' open' : ''}`}
-              aria-expanded={open?.word.toLowerCase() === p.word.toLowerCase()}
-              onClick={() => {
-                setSelected(null);
-                setOpen((o) => (o?.word.toLowerCase() === p.word.toLowerCase() ? null : p));
-              }}
-            >
-              {p.word}
-            </button>
-          ),
-        )}
-      </div>
-      {keyWords.length > 0 && !card && (
+      {keyWords.length > 0 && (
         <p className="small muted" style={{ margin: 0 }}>
           {canAdd
             ? t(
@@ -112,18 +99,97 @@ export function Passage({
             : 'Highlighted: the key words. Students tap them to see the meaning and add them to their vocabulary.'}
         </p>
       )}
-      {card && (
-        <WordCard
-          word={card}
-          example={sentenceWith(text, card.word)}
-          exerciseId={exerciseId}
-          canAdd={canAdd}
-          onClose={() => {
-            setOpen(null);
-            setSelected(null);
-          }}
-        />
-      )}
+      <div className="passage-wrap" ref={wrap}>
+        <div className="passage" ref={box}>
+          {parts.map((p, i) =>
+            typeof p === 'string' ? (
+              p
+            ) : (
+              <button
+                key={i}
+                type="button"
+                className={`kw${openWord === p.word.toLowerCase() ? ' open' : ''}`}
+                aria-expanded={openWord === p.word.toLowerCase()}
+                onClick={(e) =>
+                  setCard(
+                    openWord === p.word.toLowerCase()
+                      ? null
+                      : { word: p, anchor: e.currentTarget.getBoundingClientRect() },
+                  )
+                }
+              >
+                {p.word}
+              </button>
+            ),
+          )}
+        </div>
+        {card && (
+          <Floating anchor={card.anchor} wrap={wrap} onClose={close}>
+            <WordCard
+              word={card.word}
+              example={sentenceWith(text, card.word.word)}
+              exerciseId={exerciseId}
+              canAdd={canAdd}
+              onClose={close}
+            />
+          </Floating>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Shows its content next to a word in the passage: below it, or above it when there is no room below on the screen.
+ * Closes on Escape and on a tap elsewhere.
+ */
+function Floating({
+  anchor,
+  wrap,
+  onClose,
+  children,
+}: {
+  anchor: DOMRect;
+  wrap: React.RefObject<HTMLDivElement | null>;
+  onClose: () => void;
+  children: React.ReactNode;
+}) {
+  const el = useRef<HTMLDivElement>(null);
+  const [style, setStyle] = useState<React.CSSProperties>({ visibility: 'hidden' });
+
+  useLayoutEffect(() => {
+    const box = wrap.current?.getBoundingClientRect();
+    const card = el.current;
+    if (!box || !card) return;
+    const width = Math.min(340, box.width);
+    const height = card.offsetHeight;
+    const center = anchor.left + anchor.width / 2 - box.left;
+    const left = Math.max(0, Math.min(center - width / 2, box.width - width));
+    // Room below, above the sticky "Check my answers" bar; otherwise above the word, below the header.
+    const roomBelow = window.innerHeight - anchor.bottom - 90;
+    const roomAbove = anchor.top - 120;
+    const above = roomBelow < height + 8 && roomAbove > roomBelow;
+    const top = above ? anchor.top - box.top - height - 8 : anchor.bottom - box.top + 8;
+    setStyle({ left, top, width });
+  }, [anchor, wrap]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const onTap = (e: PointerEvent) => {
+      const target = e.target as Element;
+      if (!el.current?.contains(target) && !target.closest?.('.kw')) onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onTap);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onTap);
+    };
+  }, [onClose]);
+
+  return (
+    <div className="floating" ref={el} style={style}>
+      {children}
     </div>
   );
 }
