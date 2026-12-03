@@ -1043,3 +1043,11 @@ table.table {
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
+
+/* A link the student has read steps back, so new ones stand out. */
+.link-read {
+  opacity: 0.7;
+}
+.link-read:hover {
+  opacity: 1;
+}

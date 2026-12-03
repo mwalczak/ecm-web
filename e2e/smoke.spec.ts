@@ -16,10 +16,12 @@ async function call(request: APIRequestContext, method: string, path: string, ke
   return response.status() === 204 ? null : response.json();
 }
 
-async function signIn(page: Page, key: string) {
+/** Signs in and, unless the key is expected to fail, waits until the app has loaded behind the login page. */
+async function signIn(page: Page, key: string, { expectOk = true } = {}) {
   await page.goto('/login');
   await page.getByLabel('Your key').fill(key);
   await page.getByRole('button', { name: 'Sign in' }).click();
+  if (expectOk) await page.locator('header').waitFor();
 }
 
 /** On phones the user's links, "Sign out" and teachers' pages are behind the Menu button. */
@@ -123,7 +125,7 @@ test('a student answers an assigned exercise and the teacher reviews it', async 
 });
 
 test('signing in with a wrong key explains why', async ({ page }) => {
-  await signIn(page, 'ecm_u_wrong');
+  await signIn(page, 'ecm_u_wrong', { expectOk: false });
   await expect(page.getByText('Your key is not valid any more. Sign in again.')).toBeVisible();
 });
 
@@ -163,6 +165,9 @@ test('a teacher shares a link with one student, who sees it under Links', async 
   await signIn(page, ola.key);
   await page.getByRole('link', { name: 'Links', exact: true }).click();
   await expect(page.getByRole('link', { name: `Podcast ${tag} ↗` })).toBeVisible();
+  const card = page.locator('article', { hasText: `Podcast ${tag}` });
+  await card.getByRole('button', { name: 'Mark as read' }).click();
+  await expect(card.getByText('✓ Read')).toBeVisible();
   await info.attach('student-links', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
 
   await openMenu(page);

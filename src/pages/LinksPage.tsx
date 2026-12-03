@@ -210,6 +210,18 @@ function AudienceBadge({ link }: { link: Link }) {
   );
 }
 
+/** Teachers: who has read a link shared with students. */
+function ReadBy({ link }: { link: Link }) {
+  const names = link.read_by.map((s) => s.name ?? 'student');
+  const of = link.audience === 'selected_students' ? ` of ${link.students.length}` : '';
+  return (
+    <span className={`badge ${names.length ? 'green' : 'grey'}`} title={names.join(', ') || 'Nobody yet'}>
+      Read by {names.length}
+      {of}
+    </span>
+  );
+}
+
 function LinkCard({ link, editable }: { link: Link; editable?: boolean }) {
   const [editing, setEditing] = useState(false);
   const toast = useToast();
@@ -222,9 +234,18 @@ function LinkCard({ link, editable }: { link: Link; editable?: boolean }) {
     },
     onError: toast.fail,
   });
+  const setRead = useMutation({
+    mutationFn: (read: boolean) =>
+      read
+        ? unwrap(api.PUT('/v1/links/{id}/read', { params: { path: { id: link.id } } }))
+        : unwrap(api.DELETE('/v1/links/{id}/read', { params: { path: { id: link.id } } })),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['links'] }),
+    onError: toast.fail,
+  });
   if (editing) return <LinkForm link={link} onDone={() => setEditing(false)} />;
+  const read = !editable && !!link.read_at;
   return (
-    <article className="card row" style={{ padding: 16, alignItems: 'flex-start' }}>
+    <article className={`card row${read ? ' link-read' : ''}`} style={{ padding: 16, alignItems: 'flex-start' }}>
       <div style={{ flex: 1, minWidth: 0 }}>
         <a href={link.url} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 800, fontSize: '1.05rem' }}>
           {link.title} ↗
@@ -240,12 +261,26 @@ function LinkCard({ link, editable }: { link: Link; editable?: boolean }) {
             <span className="badge grey">All levels</span>
           )}
           {editable && <AudienceBadge link={link} />}
+          {editable && link.audience !== 'teachers' && <ReadBy link={link} />}
           <span className="muted">
             {link.shared_by?.name && `${link.shared_by.name} · `}
             {formatDate(link.created_at)}
           </span>
         </div>
       </div>
+      {!editable &&
+        (read ? (
+          <div className="row" style={{ gap: 8 }}>
+            <span className="badge green">✓ Read</span>
+            <button className="link-btn small" disabled={setRead.isPending} onClick={() => setRead.mutate(false)}>
+              Undo
+            </button>
+          </div>
+        ) : (
+          <button className="btn ghost small" disabled={setRead.isPending} onClick={() => setRead.mutate(true)}>
+            Mark as read
+          </button>
+        ))}
       {editable && (
         <div className="row" style={{ gap: 6 }}>
           <button className="btn ghost small" onClick={() => setEditing(true)}>
