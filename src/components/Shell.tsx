@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { api, unwrap } from '../api/client';
-import { displayName } from '../format';
 import { signOut, useKey, useMe, useSessionReset } from '../session';
 import { ErrorBox, Spinner } from './ui';
 
@@ -23,7 +22,7 @@ export function Shell() {
   const teacher = me.data.role === 'teacher';
   return (
     <>
-      <Header teacher={teacher} name={displayName(me.data)} />
+      <Header teacher={teacher} name={me.data.name || 'Profile'} />
       <main className="main">
         <Outlet />
       </main>

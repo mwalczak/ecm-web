@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { api, unwrap } from '../api/client';
-import { displayName } from '../format';
 import { Empty, LevelBadge, Loaded } from './ui';
 
 function toggle(list: string[], id: string, on: boolean): string[] {
@@ -70,7 +69,7 @@ export function StudentPicker({
                   checked={value.includes(s.id)}
                   onChange={(e) => onChange(toggle(value, s.id, e.target.checked))}
                 />
-                <span>{displayName(s)}</span>
+                <span>{s.name || <span className="muted">{s.email}</span>}</span>
                 <LevelBadge level={s.level} />
               </label>
             ))}

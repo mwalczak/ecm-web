@@ -202,7 +202,7 @@ function StudentLinks() {
 function AudienceBadge({ link }: { link: Link }) {
   if (link.audience === 'teachers') return <span className="badge grey">Teachers only</span>;
   if (link.audience === 'all_students') return <span className="badge green">All students</span>;
-  const names = link.students.map((s) => s.name ?? 'student');
+  const names = link.students.map((s) => displayName(s));
   return (
     <span className="badge" title={names.join(', ')}>
       {names.length <= 2 ? names.join(', ') : `${names.length} students`}
@@ -212,7 +212,7 @@ function AudienceBadge({ link }: { link: Link }) {
 
 /** Teachers: who has read a link shared with students. */
 function ReadBy({ link }: { link: Link }) {
-  const names = link.read_by.map((s) => s.name ?? 'student');
+  const names = link.read_by.map((s) => displayName(s));
   const of = link.audience === 'selected_students' ? ` of ${link.students.length}` : '';
   return (
     <span className={`badge ${names.length ? 'green' : 'grey'}`} title={names.join(', ') || 'Nobody yet'}>

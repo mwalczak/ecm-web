@@ -5,7 +5,7 @@ import { api, LEVELS, unwrap, type Level, type Schemas } from '../api/client';
 import { StudentPicker } from '../components/StudentPicker';
 import { useToast } from '../components/Toast';
 import { BackLink, LevelBadge, Loaded, PageHead } from '../components/ui';
-import { formatDate } from '../format';
+import { displayName, formatDate } from '../format';
 
 type Group = Schemas['Group'];
 type Member = Schemas['Member'];
@@ -140,7 +140,7 @@ function GroupView({ group }: { group: Group }) {
 function MemberRow({ group, member }: { group: Group; member: Member }) {
   const [pausing, setPausing] = useState(false);
   const [until, setUntil] = useState('');
-  const name = member.name ?? member.email;
+  const name = displayName(member);
   const path = { params: { path: { id: group.id, student_id: member.id } } };
   const setPause = useGroupMutation(
     group,

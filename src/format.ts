@@ -36,7 +36,7 @@ export function skillName(skill: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-/** A display name: the name, or the e-mail's local part. */
-export function displayName(user: { name?: string | null; email?: string }): string {
-  return user.name || user.email?.split('@')[0] || 'Unnamed';
+/** A display name. E-mail addresses are never shown in its place. */
+export function displayName(user: { name?: string | null }): string {
+  return user.name || 'No name';
 }

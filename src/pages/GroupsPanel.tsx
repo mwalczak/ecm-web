@@ -5,6 +5,7 @@ import { api, LEVELS, unwrap, type Level } from '../api/client';
 import { StudentPicker } from '../components/StudentPicker';
 import { useToast } from '../components/Toast';
 import { Empty, LevelBadge, Loaded } from '../components/ui';
+import { displayName } from '../format';
 
 /** The list of groups and a form for a new one. */
 export function GroupsPanel() {
@@ -51,7 +52,7 @@ export function GroupsPanel() {
                       {paused > 0 && <span className="badge amber">{paused} paused</span>}
                     </div>
                     <p className="small muted" style={{ marginTop: 8 }}>
-                      {g.members.map((m) => m.name ?? m.email).join(', ') || 'No students yet'}
+                      {g.members.map((m) => displayName(m)).join(', ') || 'No students yet'}
                     </p>
                   </Link>
                 );

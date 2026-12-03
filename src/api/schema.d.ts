@@ -512,7 +512,11 @@ export interface paths {
     delete?: never;
     options?: never;
     head?: never;
-    patch?: never;
+    /**
+     * Update me.
+     * @description Sets your name, shown to teachers and students instead of your e-mail.
+     */
+    patch: operations['updateMe'];
     trace?: never;
   };
   '/v1/me/keys': {
@@ -1580,6 +1584,10 @@ export interface components {
       student_ids?: string[] | null;
       title?: string | null;
       url?: string | null;
+    };
+    UpdateMe: {
+      /** @description Your name, as others see it. An empty string clears it. */
+      name?: string | null;
     };
     UpdateMember: {
       /** @description Pause (on holiday, on a break) or resume. */
@@ -3880,6 +3888,48 @@ export interface operations {
       cookie?: never;
     };
     requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Me'];
+        };
+      };
+      /** @description Missing or invalid API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
+  updateMe: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateMe'];
+      };
+    };
     responses: {
       /** @description OK */
       200: {
