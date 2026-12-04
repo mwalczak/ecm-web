@@ -176,8 +176,8 @@ export const PL: Record<string, string | [string, string, string]> = {
   'Key revoked': 'Klucz unieważniony',
 
   // Key words and vocabulary
-  'Highlighted words are worth learning at this level. Tap one to see what it means, or select any word to add it to your vocabulary.':
-    'Wyróżnione słowa warto znać na tym poziomie. Stuknij, żeby zobaczyć znaczenie, albo zaznacz dowolne słowo, żeby dodać je do swoich słówek.',
+  'Highlighted words are worth learning at this level: tap one to see what it means. Tap any other word to add it to your vocabulary, or select several words to add a phrase.':
+    'Wyróżnione słowa warto znać na tym poziomie: stuknij, żeby zobaczyć znaczenie. Stuknij dowolne inne słowo, żeby dodać je do swoich słówek, albo zaznacz kilka słów, żeby dodać wyrażenie.',
   'The reading': 'Tekst',
   Close: 'Zamknij',
   Vocabulary: 'Słówka',

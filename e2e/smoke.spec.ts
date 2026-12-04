@@ -305,7 +305,26 @@ test('a student adds key words from a reading to their vocabulary and practises 
   await page.getByRole('button', { name: 'Back to my vocabulary' }).click();
   await expect(page.getByText('Nothing to practise today. Add words from readings, or below.')).toBeVisible();
 
-  // The teacher sees it on the student's page.
+  // Any other word in the reading can be tapped and added too.
+  await page.goto(`/exercises/${exercise.id}`);
+  const spot = await page.locator('.passage').evaluate((box) => {
+    const text = [...box.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.includes('parade'))!;
+    const range = document.createRange();
+    const at = text.textContent!.indexOf('parade');
+    range.setStart(text, at);
+    range.setEnd(text, at + 'parade'.length);
+    const r = range.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  });
+  await page.mouse.click(spot.x, spot.y);
+  await expect(page.getByRole('dialog', { name: 'parade' })).toBeVisible();
+  await page.getByRole('button', { name: '+ Add to my vocabulary' }).click();
+  await expect(page.getByText('✓ In your vocabulary')).toBeVisible();
+
+  // The teacher sees them on the student's page.
   const words = await call(request, 'GET', `/v1/students/${student.id}/vocabulary`, teacherKey);
-  expect(words.items.map((w: { word: string; stage: number }) => [w.word, w.stage])).toEqual([['reluctant', 1]]);
+  expect(words.items.map((w: { word: string; stage: number }) => [w.word, w.stage]).sort()).toEqual([
+    ['parade', 0],
+    ['reluctant', 1],
+  ]);
 });

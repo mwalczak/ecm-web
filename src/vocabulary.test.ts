@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sentenceWith, splitPassage } from './components/Passage';
+import { sentenceWith, splitPassage, wordAround } from './components/Passage';
 import { parseKeyWords } from './pages/ExerciseFormPage';
 
 describe('key words', () => {
@@ -27,5 +27,25 @@ describe('key words', () => {
       { word: 'well-known', meaning: null },
       { word: 'shaft', meaning: 'a deep hole' },
     ]);
+  });
+});
+
+describe('wordAround', () => {
+  const at = (text: string, i: number) => {
+    const w = wordAround(text, i);
+    return w && text.slice(w.start, w.end);
+  };
+  it('finds the whole word at a position', () => {
+    expect(at('The commute seemed to be dying.', 6)).toBe('commute');
+    expect(at('The commute seemed to be dying.', 4)).toBe('commute');
+    expect(at('dying.', 5)).toBe('dying');
+    expect(at('dying.', 6)).toBeNull();
+    expect(at("it's well-known", 1)).toBe("it's");
+    expect(at("it's well-known", 8)).toBe('well-known');
+    expect(at('Barbórka (4 grudnia)', 3)).toBe('Barbórka');
+  });
+  it('ignores spaces, numbers and punctuation', () => {
+    expect(at('a – b', 2)).toBeNull();
+    expect(at('in 2019 we', 5)).toBeNull();
   });
 });

@@ -1093,6 +1093,10 @@ table.table {
   font-weight: 700;
   cursor: pointer;
 }
+.passage.tappable {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
 .passage .kw:hover,
 .passage .kw.open {
   background: #ffe2b0;

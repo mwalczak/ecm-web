@@ -50,6 +50,47 @@ function selectedPhrase(box: HTMLElement | null): string | null {
   return text && text.length <= 60 && text.split(/\s+/).length <= 5 ? text : null;
 }
 
+/** The whole word at a text position (letters, digits, apostrophes and hyphens inside it), or null. */
+export function wordAround(text: string, offset: number): { start: number; end: number } | null {
+  const isWord = (ch: string | undefined) => !!ch && /[\p{L}\p{N}'’-]/u.test(ch);
+  let start = offset;
+  let end = offset;
+  while (start > 0 && isWord(text[start - 1])) start--;
+  while (end < text.length && isWord(text[end])) end++;
+  // Trim apostrophes and hyphens at the edges ('tis → tis, rock- → rock).
+  while (start < end && /['’-]/.test(text.charAt(start))) start++;
+  while (end > start && /['’-]/.test(text.charAt(end - 1))) end--;
+  return end > start && /\p{L}/u.test(text.slice(start, end)) ? { start, end } : null;
+}
+
+/** The word under a tap in the passage, with its position on screen. */
+function wordAt(x: number, y: number, box: HTMLElement): { word: string; rect: DOMRect } | null {
+  type CaretDoc = Document & {
+    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
+  };
+  const doc = document as CaretDoc;
+  let node: Node | null = null;
+  let offset = 0;
+  if (doc.caretPositionFromPoint) {
+    const pos = doc.caretPositionFromPoint(x, y);
+    if (pos) [node, offset] = [pos.offsetNode, pos.offset];
+  } else if (document.caretRangeFromPoint) {
+    const range = document.caretRangeFromPoint(x, y);
+    if (range) [node, offset] = [range.startContainer, range.startOffset];
+  }
+  if (!node || node.nodeType !== Node.TEXT_NODE || !box.contains(node)) return null;
+  const text = node.textContent ?? '';
+  const found = wordAround(text, offset);
+  if (!found) return null;
+  const range = document.createRange();
+  range.setStart(node, found.start);
+  range.setEnd(node, found.end);
+  const rect = range.getBoundingClientRect();
+  // A tap past the end of a line lands on the nearest word; ignore it unless the tap is on the word.
+  if (x < rect.left - 4 || x > rect.right + 4 || y < rect.top - 4 || y > rect.bottom + 4) return null;
+  return { word: text.slice(found.start, found.end), rect };
+}
+
 /**
  * A reading text with its key words highlighted. Tapping one shows what it means; students can add it, or any word
  * they select, to their vocabulary list.
@@ -94,13 +135,28 @@ export function Passage({
         <p className="small muted" style={{ margin: 0 }}>
           {canAdd
             ? t(
-                'Highlighted words are worth learning at this level. Tap one to see what it means, or select any word to add it to your vocabulary.',
+                'Highlighted words are worth learning at this level: tap one to see what it means. Tap any other word to add it to your vocabulary, or select several words to add a phrase.',
               )
             : 'Highlighted: the key words. Students tap them to see the meaning and add them to their vocabulary.'}
         </p>
       )}
       <div className="passage-wrap" ref={wrap}>
-        <div className="passage" ref={box}>
+        <div
+          className={`passage${canAdd ? ' tappable' : ''}`}
+          ref={box}
+          onClick={(e) => {
+            // Any word can be tapped to add it; key words are buttons with their own handler, and a selection
+            // (several words) is handled by the selectionchange listener.
+            if (!canAdd || !box.current || (e.target as Element).closest('.kw')) return;
+            if (!document.getSelection()?.isCollapsed) return;
+            const hit = wordAt(e.clientX, e.clientY, box.current);
+            setCard(
+              hit && hit.word.toLowerCase() !== openWord
+                ? { word: { word: hit.word, meaning: matchingMeaning(hit.word, keyWords) }, anchor: hit.rect }
+                : null,
+            );
+          }}
+        >
           {parts.map((p, i) =>
             typeof p === 'string' ? (
               p
@@ -177,7 +233,8 @@ function Floating({
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     const onTap = (e: PointerEvent) => {
       const target = e.target as Element;
-      if (!el.current?.contains(target) && !target.closest?.('.kw')) onClose();
+      // Taps on the passage itself are handled there (another word opens it, a blank spot closes it).
+      if (!el.current?.contains(target) && !target.closest?.('.kw, .passage.tappable')) onClose();
     };
     document.addEventListener('keydown', onKey);
     document.addEventListener('pointerdown', onTap);
