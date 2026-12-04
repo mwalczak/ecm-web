@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { agentLinks, agentPrompt, studentMessage } from '../agentMessage';
+import { agentLinks, agentPrompt, studentMessage, teacherPrompt } from '../agentMessage';
 import { api, unwrap } from '../api/client';
 import { useToast } from '../components/Toast';
 import { PageHead } from '../components/ui';
@@ -55,8 +55,10 @@ export function AgentsPage() {
             <h3>What a student’s agent can do</h3>
             <ul className="list small">
               <li>Read the student’s own progress, mistakes and assignments</li>
-              <li>Make extra practice for them, assigned to them and visible to you with its reason</li>
-              <li>Ask them the questions and submit their answers exactly as given</li>
+              <li>Go through their assigned exercises and readings, asking the questions one by one</li>
+              <li>Submit their answers exactly as given, then go through the mistakes and your feedback</li>
+              <li>Explain words in readings, add them to their vocabulary and practise them</li>
+              <li>Only if they ask for more: one short extra exercise a day, visible to you with its reason</li>
               <li>
                 <span className="muted">It can’t</span> see other students, change their level or your notes, or assign
                 work to anyone else
@@ -66,9 +68,15 @@ export function AgentsPage() {
           <section className="card">
             <h3>Links</h3>
             <dl className="answer-line small" style={{ gridTemplateColumns: '110px 1fr' }}>
-              <dt>Agents’ guide</dt>
+              <dt>Student guide</dt>
               <dd>
-                <a href={links.guideUrl}>{links.guideUrl}</a>
+                <a href={links.studentGuideUrl}>{links.studentGuideUrl}</a>
+                <div className="muted">Doing and checking assigned work, readings, vocabulary</div>
+              </dd>
+              <dt>Teacher guide</dt>
+              <dd>
+                <a href={links.teacherGuideUrl}>{links.teacherGuideUrl}</a>
+                <div className="muted">Analysing students, writing and assigning exercises, grading</div>
               </dd>
               <dt>API</dt>
               <dd>
@@ -96,9 +104,14 @@ export function AgentsPage() {
           <section className="card">
             <h3>Your own agent</h3>
             <p className="small">
-              Create a key in your <Link to="/profile">Profile</Link> and give your agent the same guide. With your key
-              it can read every student’s context, prepare and assign exercises, and help grade open answers.
+              Create a key in your <Link to="/profile">Profile</Link> and give your agent this prompt. It follows the
+              teacher guide: with your key it can read every student’s context, prepare and assign exercises, and help
+              grade open answers.
             </p>
+            <pre className="prompt-box">{teacherPrompt(links)}</pre>
+            <button className="btn ghost small" onClick={() => copy(teacherPrompt(links), 'Prompt')}>
+              Copy prompt
+            </button>
           </section>
         </div>
       </div>

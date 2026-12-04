@@ -397,7 +397,7 @@ export interface paths {
     };
     /**
      * Where the API lives.
-     * @description The API's public URLs: its base, docs, OpenAPI document and the guide for AI agents. No key needed.
+     * @description The API's public URLs: its base, docs, OpenAPI document and the guides for AI agents. No key needed.
      */
     get: operations['getInfo'];
     put?: never;
@@ -1213,7 +1213,7 @@ export interface components {
     };
     /** @description Where this API lives, for clients that tell people (or their AI agents) how to reach it. */
     Info: {
-      /** @description The guide AI agents follow to prepare lessons and practise with a student. */
+      /** @description The index of the AI agents' guides: it tells an agent which of the two below to follow. */
       agent_guide_url?: string | null;
       /** @description The API's public base URL (`PUBLIC_URL`), e.g. `https://api.connectenglishmethod.com`; `null` when not configured. */
       api_url?: string | null;
@@ -1221,6 +1221,10 @@ export interface components {
       docs_url?: string | null;
       /** @description The OpenAPI document, e.g. for a custom GPT's actions. */
       openapi_url?: string | null;
+      /** @description The guide for an agent with a student's key: do assigned exercises and readings, check them, vocabulary. */
+      student_guide_url?: string | null;
+      /** @description The guide for an agent with a teacher's key: analyse students, write and assign exercises, grade. */
+      teacher_guide_url?: string | null;
     };
     /** @description One question. */
     Item: {

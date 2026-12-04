@@ -1,33 +1,48 @@
-/** The addresses a student needs to practise with their own AI agent. */
+/** The addresses people need to work with their own AI agent. */
 export interface AgentLinks {
-  /** The web app, where students sign in and create keys. */
+  /** The web app, where people sign in and create keys. */
   webUrl: string;
   /** The API their agent calls. */
   apiUrl: string;
-  /** The guide their agent follows. */
-  guideUrl: string;
+  /** The guide a student's agent follows: do assigned work and readings, check it, vocabulary. */
+  studentGuideUrl: string;
+  /** The guide a teacher's agent follows: analyse, write and assign exercises, grade. */
+  teacherGuideUrl: string;
 }
 
+type Info = { api_url?: string | null; student_guide_url?: string | null; teacher_guide_url?: string | null };
+
 /** Fills in missing API addresses: without a configured public URL the API is reached through the web app's /api. */
-export function agentLinks(
-  webUrl: string,
-  info?: { api_url?: string | null; agent_guide_url?: string | null } | null,
-): AgentLinks {
+export function agentLinks(webUrl: string, info?: Info | null): AgentLinks {
   const apiUrl = info?.api_url ?? `${webUrl}/api`;
-  return { webUrl, apiUrl, guideUrl: info?.agent_guide_url ?? `${apiUrl}/skills/ecm-lesson-prep/SKILL.md` };
+  return {
+    webUrl,
+    apiUrl,
+    studentGuideUrl: info?.student_guide_url ?? `${apiUrl}/skills/ecm-student/SKILL.md`,
+    teacherGuideUrl: info?.teacher_guide_url ?? `${apiUrl}/skills/ecm-teacher/SKILL.md`,
+  };
 }
 
 /** The prompt a student gives their agent; `<KEY>` is for them to replace. */
-export function agentPrompt({ apiUrl, guideUrl }: AgentLinks): string {
+export function agentPrompt({ apiUrl, studentGuideUrl }: AgentLinks): string {
   return [
     `You are my English tutor. Use the ECM API at ${apiUrl} with the header`,
     `"Authorization: Bearer <KEY>". First read and follow the guide at`,
-    `${guideUrl}. Then read my learning context`,
-    `(GET /v1/students/me/context) and tell me in a few sentences where I make mistakes.`,
-    `Make a 10-question exercise for my weakest skill, at my level, with explanations and`,
-    `notes for speakers of my native language. Ask me the questions one by one without`,
-    `showing the answers, then submit my answers exactly as I gave them and go through my`,
-    `mistakes with me.`,
+    `${studentGuideUrl}. Then read my learning context`,
+    `(GET /v1/students/me/context), tell me in a few sentences what is due and where I make`,
+    `mistakes, and help me do my assigned exercises and readings: ask me the questions one by`,
+    `one without showing the answers, submit my answers exactly as I gave them, and go`,
+    `through my mistakes with me. When I have time left, practise my vocabulary with me.`,
+  ].join(' ');
+}
+
+/** The prompt a teacher gives their own agent; `<KEY>` is for them to replace. */
+export function teacherPrompt({ apiUrl, teacherGuideUrl }: AgentLinks): string {
+  return [
+    `You are my teaching assistant. Use the ECM API at ${apiUrl} with the header`,
+    `"Authorization: Bearer <KEY>". First read and follow the guide at ${teacherGuideUrl}.`,
+    `Then, for the student I name, read their learning context, tell me briefly where they`,
+    `make mistakes, and prepare and assign exercises for their next lesson.`,
   ].join(' ');
 }
 

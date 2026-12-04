@@ -5,11 +5,13 @@ import { formatDate } from '../format';
 import { useToast } from './Toast';
 import { Loaded } from './ui';
 import { t } from '../i18n';
+import { useIsTeacher } from '../session';
 
 /** API keys: one per AI agent or device. A new key is shown once. */
 export function KeysPanel({ studentId }: { studentId?: string }) {
   const toast = useToast();
   const client = useQueryClient();
+  const teacher = useIsTeacher();
   const [name, setName] = useState('');
   const [created, setCreated] = useState<NewApiKey | null>(null);
   const queryKey = ['keys', studentId ?? 'me'];
@@ -49,7 +51,15 @@ export function KeysPanel({ studentId }: { studentId?: string }) {
         {studentId
           ? 'Give a key to an AI agent so it can read the student’s history and prepare exercises.'
           : t('Give a key to an AI agent so it can read your history and prepare exercises.')}{' '}
-        {t('Agents read')} <a href="/api/skills/ecm-lesson-prep/SKILL.md">{t('the lesson-prep guide')}</a>.{' '}
+        {studentId || !teacher ? (
+          <>
+            {t('Agents read')} <a href="/api/skills/ecm-student/SKILL.md">{t('the student guide')}</a>.{' '}
+          </>
+        ) : (
+          <>
+            Agents read <a href="/api/skills/ecm-teacher/SKILL.md">the teacher guide</a>.{' '}
+          </>
+        )}
         {t('Use one key per agent and revoke any you no longer use.')}
       </p>
       {created && (

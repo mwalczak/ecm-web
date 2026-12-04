@@ -154,7 +154,7 @@ export const PL: Record<string, string | [string, string, string]> = {
   'Give a key to an AI agent so it can read your history and prepare exercises.':
     'Daj klucz agentowi AI, żeby mógł czytać twoją historię i przygotowywać ćwiczenia.',
   'Agents read': 'Agenci korzystają z',
-  'the lesson-prep guide': 'przewodnika do przygotowania lekcji',
+  'the student guide': 'przewodnika dla uczniów',
   'Use one key per agent and revoke any you no longer use.':
     'Używaj osobnego klucza dla każdego agenta i unieważniaj te, których już nie używasz.',
   'Copy the new key now': 'Skopiuj nowy klucz teraz',
