@@ -84,17 +84,17 @@ export function KeysPanel({ studentId }: { studentId?: string }) {
       <Loaded query={keys}>
         {(list) => (
           <ul className="list">
-            {list.map((k) => (
-              <li key={k.id} className="row">
-                <div style={{ flex: 1 }}>
-                  <b>{k.name ?? t('Unnamed key')}</b> <code className="muted">{k.prefix}…</code>
-                  <div className="small muted">
-                    {t('Created {date}', { date: formatDate(k.created_at) })}
-                    {k.last_used_at && ` · ${t('last used {date}', { date: formatDate(k.last_used_at) })}`}
-                    {k.revoked_at && ` · ${t('revoked {date}', { date: formatDate(k.revoked_at) })}`}
+            {list
+              .filter((k) => !k.revoked_at)
+              .map((k) => (
+                <li key={k.id} className="row">
+                  <div style={{ flex: 1 }}>
+                    <b>{k.name ?? t('Unnamed key')}</b> <code className="muted">{k.prefix}…</code>
+                    <div className="small muted">
+                      {t('Created {date}', { date: formatDate(k.created_at) })}
+                      {k.last_used_at && ` · ${t('last used {date}', { date: formatDate(k.last_used_at) })}`}
+                    </div>
                   </div>
-                </div>
-                {!k.revoked_at && (
                   <button
                     className="btn danger small"
                     onClick={() =>
@@ -104,9 +104,8 @@ export function KeysPanel({ studentId }: { studentId?: string }) {
                   >
                     {t('Revoke')}
                   </button>
-                )}
-              </li>
-            ))}
+                </li>
+              ))}
           </ul>
         )}
       </Loaded>

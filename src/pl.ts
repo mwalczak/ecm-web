@@ -164,7 +164,6 @@ export const PL: Record<string, string | [string, string, string]> = {
   'Unnamed key': 'Klucz bez nazwy',
   'Created {date}': 'Utworzony {date}',
   'last used {date}': 'ostatnio użyty {date}',
-  'revoked {date}': 'unieważniony {date}',
   'Revoke “{name}”? Anything using it stops working.':
     'Unieważnić „{name}”? Wszystko, co go używa, przestanie działać.',
   Revoke: 'Unieważnij',
