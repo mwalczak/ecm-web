@@ -103,7 +103,7 @@ function TeacherLinks() {
           value={filters.q}
           onChange={(e) => set('q', e.target.value)}
         />
-        <CategorySelect value={filters.category} onChange={(v) => set('category', v)} empty="All categories" />
+        <CategorySelect value={filters.category} onChange={(v) => set('category', v)} empty="All categories" filter />
         <select aria-label="Level" value={filters.level} onChange={(e) => set('level', e.target.value)}>
           <option value="">All levels</option>
           {LEVELS.map((l) => (

@@ -51,18 +51,16 @@ export function ExercisesPage() {
           )
         }
       />
-      <div className="row">
+      <div className="filters">
         <input
           type="search"
           placeholder={t('Search titles')}
+          aria-label={t('Search titles')}
           value={q}
           onChange={(e) => set('q', e.target.value)}
-          style={{ maxWidth: 260 }}
         />
-        <div style={{ width: 280 }}>
-          <CategorySelect value={category} onChange={(v) => set('category', v)} empty={t('All categories')} />
-        </div>
-        <select value={level} onChange={(e) => set('level', e.target.value)} style={{ width: 'auto' }}>
+        <CategorySelect value={category} onChange={(v) => set('category', v)} empty={t('All categories')} filter />
+        <select aria-label={t('Level')} value={level} onChange={(e) => set('level', e.target.value)}>
           <option value="">{t('All levels')}</option>
           {LEVELS.map((l) => (
             <option key={l}>{l}</option>

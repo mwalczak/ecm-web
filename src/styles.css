@@ -937,6 +937,20 @@ table.table {
   word-break: break-word;
 }
 
+/* Main category, then its subcategories; in a filter bar the pair takes two columns where there is room. */
+.cat-select {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+  gap: 10px;
+}
+.filters .cat-select {
+  grid-column: span 2;
+}
+@media (max-width: 640px) {
+  .filters .cat-select {
+    grid-column: auto;
+  }
+}
 .filters {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
