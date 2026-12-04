@@ -701,6 +701,29 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/students/{id}/vocabulary/exercises': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Make an exercise from a student's vocabulary.
+     * @description Takes the `count` words practised the fewest times so far (ties at random) and makes one question per word: the
+     *     word's example sentence with a gap, choosing the word for its meaning, or writing a sentence with it. The exercise
+     *     is assigned to the student, in the `vocabulary` category at their level. Answering it counts as practising the
+     *     words, as flash cards do: right moves a word up, wrong sends it back to tomorrow.
+     */
+    post: operations['createVocabularyExercise'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/teachers': {
     parameters: {
       query?: never;
@@ -1091,6 +1114,16 @@ export interface components {
       notes?: string | null;
       /** @description E-mail the student a key. Default `true`. */
       send_key?: boolean | null;
+    };
+    CreateVocabularyExercise: {
+      /**
+       * Format: int64
+       * @description How many words, 1 to 30 (default 10). The least practised words are chosen, at random among equals.
+       */
+      count?: number | null;
+      /** Format: date */
+      due_on?: string | null;
+      note?: string | null;
     };
     /** @description Every error response has this shape. */
     ErrorBody: {
@@ -4948,6 +4981,69 @@ export interface operations {
       };
       /** @description Already on the list */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
+  createVocabularyExercise: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Student id, or `me` */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateVocabularyExercise'];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Exercise'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Missing or invalid API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Not Found */
+      404: {
         headers: {
           [name: string]: unknown;
         };

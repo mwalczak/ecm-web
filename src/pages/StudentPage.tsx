@@ -7,7 +7,7 @@ import { MistakeList, ProgressSummary } from '../components/StudentProgress';
 import { useToast } from '../components/Toast';
 import { BackLink, DueBadge, LevelBadge, Loaded, PageHead, ScoreText, StatusBadge } from '../components/ui';
 import { displayName, formatDate } from '../format';
-import { VocabularyList } from './VocabularyPage';
+import { VocabularyList, VocabularyQuiz } from './VocabularyPage';
 
 export function StudentPage() {
   const { id = '' } = useParams();
@@ -62,7 +62,12 @@ function StudentView({ context }: { context: StudentContext }) {
       </div>
       {tab === 'overview' && <Overview context={context} />}
       {tab === 'mistakes' && <MistakeList studentId={s.id} />}
-      {tab === 'vocabulary' && <VocabularyList studentId={s.id} />}
+      {tab === 'vocabulary' && (
+        <div className="stack">
+          <VocabularyQuiz studentId={s.id} />
+          <VocabularyList studentId={s.id} />
+        </div>
+      )}
       {tab === 'profile' && (
         <div className="grid-2">
           <ProfileForm student={s} />

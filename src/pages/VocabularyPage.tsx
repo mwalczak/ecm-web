@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ApiError, api, unwrap, type Schemas } from '../api/client';
 import { useToast } from '../components/Toast';
 import { Empty, Loaded, PageHead } from '../components/ui';
@@ -56,6 +56,7 @@ export function VocabularyPage() {
           </button>
         )}
       </section>
+      <VocabularyQuiz studentId="me" />
       <VocabularyList studentId="me" />
     </div>
   );
@@ -158,6 +159,71 @@ export function VocabularyList({ studentId }: { studentId: string }) {
         }
       </Loaded>
     </div>
+  );
+}
+
+/**
+ * Makes an exercise from the words practised least so far: the student does it at once; a teacher's is assigned to
+ * the student.
+ */
+export function VocabularyQuiz({ studentId }: { studentId: string }) {
+  const toast = useToast();
+  const client = useQueryClient();
+  const navigate = useNavigate();
+  const words = useWords(studentId, 50);
+  const [count, setCount] = useState(10);
+  const total = words.data?.items.length ?? 0;
+  const max = Math.min(30, words.data?.next_offset == null ? total : 30);
+  const make = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST('/v1/students/{id}/vocabulary/exercises', {
+          params: { path: { id: studentId } },
+          body: { count: Math.min(count, max) },
+        }),
+      ),
+    onSuccess: (exercise) => {
+      client.invalidateQueries();
+      if (studentId === 'me') navigate(`/exercises/${exercise.id}`);
+      else toast.ok(`Assigned “${exercise.title}”`);
+    },
+    onError: toast.fail,
+  });
+  if (!words.data || words.data.items.length === 0) return null;
+  return (
+    <section className="card row vocab-quiz" style={{ gap: 12 }}>
+      <div style={{ flex: '1 1 220px' }}>
+        <h3>{studentId === 'me' ? t('Test yourself') : 'Vocabulary exercise'}</h3>
+        <p className="muted small" style={{ margin: '4px 0 0' }}>
+          {studentId === 'me'
+            ? t('An exercise with the words you have practised least so far.')
+            : 'An exercise with the words the student has practised least so far, assigned to them.'}
+        </p>
+      </div>
+      <form
+        className="row"
+        style={{ gap: 8 }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          make.mutate();
+        }}
+      >
+        <label className="row small" style={{ gap: 6 }}>
+          {t('Words')}
+          <input
+            type="number"
+            min={1}
+            max={max}
+            value={Math.min(count, max)}
+            onChange={(e) => setCount(Math.max(1, Math.min(max, Number(e.target.value) || 1)))}
+            style={{ width: 72 }}
+          />
+        </label>
+        <button className="btn" disabled={make.isPending}>
+          {studentId === 'me' ? t('Start') : 'Make and assign'}
+        </button>
+      </form>
+    </section>
   );
 }
 

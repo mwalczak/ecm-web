@@ -321,6 +321,20 @@ test('a student adds key words from a reading to their vocabulary and practises 
   await page.getByRole('button', { name: '+ Add to my vocabulary' }).click();
   await expect(page.getByText('✓ In your vocabulary')).toBeVisible();
 
+  // A quiz from the words practised least: "parade" (never practised), not "reluctant".
+  await request.fetch('/api/v1/categories', {
+    method: 'POST',
+    data: { name: 'Vocabulary' },
+    headers: { authorization: `Bearer ${teacherKey}` },
+  }); // already there after the first run
+  await page.goto('/vocabulary');
+  await page.getByLabel('Words').fill('1');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByRole('heading', { name: 'My words: 1 to practise' })).toBeVisible();
+  // "parade" came with its sentence from the reading, so it is that sentence with a gap.
+  await expect(page.getByText('Complete the sentence: Many miners are reluctant to miss the ___.')).toBeVisible();
+  await expect(page.locator('.item')).toHaveCount(1);
+
   // The teacher sees them on the student's page.
   const words = await call(request, 'GET', `/v1/students/${student.id}/vocabulary`, teacherKey);
   expect(words.items.map((w: { word: string; stage: number }) => [w.word, w.stage]).sort()).toEqual([
