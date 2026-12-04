@@ -416,6 +416,10 @@ code,
 .list > li:last-child {
   padding-bottom: 0;
 }
+/* A list drawn as a card: the rows keep the card's padding. */
+.list.card {
+  padding: 16px 20px;
+}
 .empty {
   padding: 24px;
   text-align: center;
@@ -641,8 +645,11 @@ textarea:focus {
   background: var(--blue-tint);
   border-radius: 0 var(--radius) var(--radius) 0;
   white-space: pre-wrap;
+  font-weight: 500;
 }
+/* Readings and exercises are set a step heavier than the rest of the app, to be easier to read. */
 .item {
+  font-weight: 500;
   padding: 18px 20px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -667,7 +674,7 @@ textarea:focus {
 }
 .prompt {
   font-size: 1.05rem;
-  font-weight: 600;
+  font-weight: 700;
   white-space: pre-wrap;
 }
 .item-body {
@@ -1118,6 +1125,7 @@ table.table {
 }
 .list .example {
   font-style: italic;
+  margin-top: 2px;
 }
 
 /* Vocabulary */
