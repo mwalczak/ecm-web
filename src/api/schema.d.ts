@@ -1112,7 +1112,10 @@ export interface components {
       /** @example pl */
       native_language?: string | null;
       notes?: string | null;
-      /** @description E-mail the student a key. Default `true`. */
+      /**
+       * @description E-mail the student a key. Default `true`; never while welcome e-mails are off (`welcome_emails` in
+       *     `GET /v1/info`): students then sign in with Google.
+       */
       send_key?: boolean | null;
     };
     CreateVocabularyExercise: {
@@ -1258,6 +1261,11 @@ export interface components {
       student_guide_url?: string | null;
       /** @description The guide for an agent with a teacher's key: analyse students, write and assign exercises, grade. */
       teacher_guide_url?: string | null;
+      /**
+       * @description Whether new students get a welcome e-mail with their key when a teacher adds them. When off, they sign in
+       *     with Google.
+       */
+      welcome_emails: boolean;
     };
     /** @description One question. */
     Item: {

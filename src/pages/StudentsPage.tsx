@@ -124,6 +124,8 @@ function AddStudent({ onDone }: { onDone: () => void }) {
   const client = useQueryClient();
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: '', name: '', level: '' as Level | '', native_language: 'pl', goals: '' });
+  const info = useQuery({ queryKey: ['info'], queryFn: () => unwrap(api.GET('/v1/info')), staleTime: Infinity });
+  const emails = info.data?.welcome_emails ?? false;
   const add = useMutation({
     mutationFn: () =>
       unwrap(
@@ -139,7 +141,11 @@ function AddStudent({ onDone }: { onDone: () => void }) {
       ),
     onSuccess: (s) => {
       client.invalidateQueries({ queryKey: ['students'] });
-      toast.ok(`${displayName(s)} added. Their key is on its way by e-mail.`);
+      toast.ok(
+        emails
+          ? `${displayName(s)} added. Their key is on its way by e-mail.`
+          : `${displayName(s)} added. They sign in with Google using this e-mail address.`,
+      );
       onDone();
       navigate(`/students/${s.id}`);
     },
@@ -188,7 +194,9 @@ function AddStudent({ onDone }: { onDone: () => void }) {
         />
       </label>
       <p className="small muted" style={{ marginTop: 12 }}>
-        The student gets an e-mail with their personal key to sign in and to give to their AI agent.
+        {emails
+          ? 'The student gets an e-mail with their personal key to sign in and to give to their AI agent.'
+          : 'No e-mail is sent: the student signs in with Google at this address. For an AI agent, they create a key in their Profile.'}
       </p>
       <div className="form-actions">
         <button type="button" className="btn ghost" onClick={onDone}>
