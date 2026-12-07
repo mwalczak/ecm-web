@@ -342,3 +342,52 @@ test('a student adds key words from a reading to their vocabulary and practises 
     ['reluctant', 1],
   ]);
 });
+
+test('a student rewrites an answer the teacher marked wrong', async ({ page, request }, info) => {
+  test.skip(!teacherKey, 'set TEACHER_KEY');
+  const slug = `rewrite-${run}-${info.project.name}`;
+  await call(request, 'POST', '/v1/categories', teacherKey, { name: `Writing ${slug}`, slug });
+  const student = await call(request, 'POST', '/v1/students', teacherKey, {
+    email: `${slug}@example.com`,
+    name: 'Ola',
+    level: 'B2',
+    send_key: false,
+  });
+  const { key } = await call(request, 'POST', `/v1/students/${student.id}/keys`, teacherKey, {});
+  const exercise = await call(request, 'POST', '/v1/exercises', teacherKey, {
+    category: slug,
+    level: 'B2',
+    title: `Regrets ${run}`,
+    items: [{ id: 'w', type: 'open', prompt: 'Write one sentence about a regret.' }],
+    assign_to: [student.id],
+  });
+  const attempt = await call(request, 'POST', `/v1/exercises/${exercise.id}/attempts`, key, {
+    answers: [{ item_id: 'w', answer: 'I wish I would study more.' }],
+  });
+  await call(request, 'PATCH', `/v1/attempts/${attempt.id}`, teacherKey, {
+    answers: [{ item_id: 'w', correct: false, feedback: 'After "I wish" use the past perfect.' }],
+  });
+
+  // The student finds it on the start page, reads the comment and writes it again.
+  await signIn(page, key);
+  await expect(page.getByRole('heading', { name: 'Rewrite your answers' })).toBeVisible();
+  await page
+    .getByRole('link', { name: `Regrets ${run}` })
+    .first()
+    .click();
+  await expect(page.getByText('After "I wish" use the past perfect.')).toBeVisible();
+  await page.getByRole('textbox').fill('I wish I had studied more.');
+  await page.getByRole('button', { name: 'Send the new answer' }).click();
+  await expect(page.getByText('Waiting for teacher')).toBeVisible();
+  await page.getByText('Earlier answer (1)').click();
+  await expect(page.getByText('I wish I would study more.')).toBeVisible();
+  await info.attach('student-rewrite', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
+
+  // Back with the teacher, who accepts it.
+  const queue = await call(request, 'GET', '/v1/attempts?pending=true&limit=200', teacherKey);
+  expect(queue.items.map((a: { id: string }) => a.id)).toContain(attempt.id);
+  const done = await call(request, 'PATCH', `/v1/attempts/${attempt.id}`, teacherKey, {
+    answers: [{ item_id: 'w', correct: true }],
+  });
+  expect(done.answers[0]).toMatchObject({ given: 'I wish I had studied more.', correct: true, can_retry: false });
+});

@@ -82,11 +82,59 @@ function AttemptView({ attempt }: { attempt: Attempt }) {
             </details>
           )}
           {attempt.answers.map((a, i) => (
-            <AnswerResult key={a.item_id} answer={a} index={i} l1={exercise.data?.l1} />
+            <AnswerResult
+              key={a.item_id}
+              answer={a}
+              index={i}
+              l1={exercise.data?.l1}
+              actions={a.can_retry && <Rewrite attempt={attempt} answer={a} />}
+            />
           ))}
         </>
       )}
     </div>
+  );
+}
+
+/** A student rewrites an answer the teacher marked wrong; it goes back to the teacher. */
+function Rewrite({ attempt, answer }: { attempt: Attempt; answer: Answer }) {
+  const [text, setText] = useState(answer.given);
+  const toast = useToast();
+  const client = useQueryClient();
+  const send = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST('/v1/attempts/{id}/retries', {
+          params: { path: { id: attempt.id } },
+          body: { item_id: answer.item_id, answer: text },
+        }),
+      ),
+    onSuccess: (updated) => {
+      client.setQueryData(['attempt', attempt.id], updated);
+      client.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'attempt' });
+      toast.ok(t('Sent to your teacher'));
+    },
+    onError: toast.fail,
+  });
+  return (
+    <form
+      className="stack rewrite"
+      style={{ gap: 8 }}
+      onSubmit={(e) => {
+        e.preventDefault();
+        send.mutate();
+      }}
+    >
+      <label className="field">
+        <span>{t('Your teacher marked this wrong. Read the comment and write it again:')}</span>
+        <textarea value={text} onChange={(e) => setText(e.target.value)} required />
+      </label>
+      <div>
+        <button className="btn" disabled={send.isPending || !text.trim() || text.trim() === answer.given.trim()}>
+          {t('Send the new answer')}
+        </button>
+      </div>
+    </form>
   );
 }
 
@@ -152,7 +200,11 @@ function ReviewForm({ attempt, l1 }: { attempt: Attempt; l1?: string | null }) {
                 </div>
                 <input
                   type="text"
-                  placeholder="Comment on this answer"
+                  placeholder={
+                    a.type === 'open' && answer.correct === false
+                      ? 'What to fix: the student can rewrite it'
+                      : 'Comment on this answer'
+                  }
                   aria-label={`Comment on answer ${i + 1}`}
                   value={reviews[a.item_id]?.feedback ?? a.feedback ?? ''}
                   onChange={(e) => set(a.item_id, { feedback: e.target.value })}

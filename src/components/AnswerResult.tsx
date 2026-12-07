@@ -1,6 +1,6 @@
 import type { Answer } from '../api/client';
-import { skillName } from '../format';
-import { locale, t } from '../i18n';
+import { formatDate, skillName } from '../format';
+import { locale, t, tn } from '../i18n';
 
 /** One answered item: what was given, the right answer, and why. */
 export function AnswerResult({
@@ -24,6 +24,7 @@ export function AnswerResult({
         {state === 'right' && <span className="badge green">{t('Correct')}</span>}
         {state === 'wrong' && <span className="badge red">{t('Wrong')}</span>}
         {state === 'pending' && <span className="badge amber">{t('Waiting for teacher')}</span>}
+        {answer.can_retry && <span className="badge blue">{t('Rewrite')}</span>}
       </div>
       <div className="item-body">
         <dl className="answer-line">
@@ -63,6 +64,27 @@ export function AnswerResult({
             <b>{t('Teacher')}</b>
             {answer.feedback}
           </div>
+        )}
+        {answer.earlier_tries.length > 0 && (
+          <details className="earlier-tries">
+            <summary className="link-btn small">
+              {tn(answer.earlier_tries.length, 'Earlier answer ({n})', 'Earlier answers ({n})')}
+            </summary>
+            <ol>
+              {answer.earlier_tries.map((tr, i) => (
+                <li key={i}>
+                  <span className="given wrong">{tr.given}</span>
+                  {tr.feedback && (
+                    <span className="small muted">
+                      {' '}
+                      · {t('Teacher')}: {tr.feedback}
+                    </span>
+                  )}
+                  <span className="small muted"> · {formatDate(tr.at)}</span>
+                </li>
+              ))}
+            </ol>
+          </details>
         )}
         {actions}
       </div>

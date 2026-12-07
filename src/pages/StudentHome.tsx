@@ -6,6 +6,35 @@ import { formatDate } from '../format';
 import { useMe } from '../session';
 import { t } from '../i18n';
 
+/** Answers the teacher marked wrong that the student can write again. */
+function ToRewrite() {
+  const attempts = useQuery({
+    queryKey: ['attempts', 'me', 'recent'],
+    queryFn: () => unwrap(api.GET('/v1/attempts', { params: { query: { student: 'me', limit: 50 } } })),
+  });
+  const items = (attempts.data?.items ?? []).flatMap((a) =>
+    a.answers.filter((x) => x.can_retry).map((x) => ({ attempt: a, answer: x })),
+  );
+  if (items.length === 0) return null;
+  return (
+    <section className="card">
+      <h2>{t('Rewrite your answers')}</h2>
+      <p className="muted small">{t('Your teacher marked these wrong. Read the comment and try again.')}</p>
+      <ul className="list">
+        {items.map(({ attempt, answer }) => (
+          <li key={`${attempt.id}-${answer.item_id}`}>
+            <Link to={`/attempts/${attempt.id}`}>
+              <b>{attempt.exercise_title}</b>
+            </Link>
+            <div className="small">{answer.prompt}</div>
+            {answer.feedback && <div className="small muted">{answer.feedback}</div>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function StudentHome() {
   const me = useMe().data;
   const open = useQuery({
@@ -25,6 +54,7 @@ export function StudentHome() {
         sub={t('Your exercises, soonest due first.')}
         actions={<LevelBadge level={me?.level} />}
       />
+      <ToRewrite />
       <section className="card">
         <div className="card-head">
           <h2>{t('To do')}</h2>

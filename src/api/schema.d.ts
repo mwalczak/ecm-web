@@ -88,6 +88,28 @@ export interface paths {
     patch: operations['reviewAttempt'];
     trace?: never;
   };
+  '/v1/attempts/{id}/retries': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Rewrite an answer.
+     * @description A student rewrites a written answer their teacher marked wrong (`can_retry` on the answer). The earlier answer and
+     *     its feedback are kept in `earlier_tries`; the new one waits for the teacher, so the attempt is back in the review
+     *     queue. This can repeat until the teacher accepts the answer.
+     */
+    post: operations['retryAnswer'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/auth/config': {
     parameters: {
       query?: never;
@@ -824,8 +846,15 @@ export interface components {
     };
     /** @description One answer, with a copy of the item as it was when answered. */
     Answer: {
+      /**
+       * @description The student may rewrite this answer (`POST /v1/attempts/{id}/retries`): a written answer the teacher marked
+       *     wrong. The new answer goes back to the teacher; this repeats until the teacher accepts it.
+       */
+      can_retry: boolean;
       /** @description `null` until the teacher grades it (open items). */
       correct?: boolean | null;
+      /** @description Earlier answers to this question in this attempt, oldest first, with the teacher's feedback on each. */
+      earlier_tries: components['schemas']['EarlierTry'][];
       /** @description The right answer(s): the correct option, the accepted answers, or sample answers. */
       expected: string[];
       explanation?: string | null;
@@ -1127,6 +1156,16 @@ export interface components {
       /** Format: date */
       due_on?: string | null;
       note?: string | null;
+    };
+    /** @description An answer the student later rewrote. */
+    EarlierTry: {
+      /**
+       * Format: date-time
+       * @description When it was replaced.
+       */
+      at: string;
+      feedback?: string | null;
+      given: string;
     };
     /** @description Every error response has this shape. */
     ErrorBody: {
@@ -1622,6 +1661,12 @@ export interface components {
       skills: components['schemas']['SkillProgress'][];
       /** @description Every answer in the period. */
       totals: components['schemas']['Score'];
+    };
+    RetryAnswer: {
+      /** @description The new answer. */
+      answer: string;
+      /** @example q3 */
+      item_id: string;
     };
     Review: {
       /** @description Whether the student remembered the word. */
@@ -2238,6 +2283,77 @@ export interface operations {
     requestBody: {
       content: {
         'application/json': components['schemas']['ReviewAttempt'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Attempt'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Missing or invalid API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
+  retryAnswer: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RetryAnswer'];
       };
     };
     responses: {

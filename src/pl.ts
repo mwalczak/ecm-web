@@ -218,6 +218,19 @@ export const PL: Record<string, string | [string, string, string]> = {
   'No meaning saved. Do you remember what it means?': 'Brak zapisanego znaczenia. Pamiętasz, co znaczy?',
   'Not yet': 'Jeszcze nie',
   'I remembered': 'Pamiętam',
+  Rewrite: 'Do poprawy',
+  'Earlier answers ({n})': [
+    'Wcześniejsza odpowiedź ({n})',
+    'Wcześniejsze odpowiedzi ({n})',
+    'Wcześniejsze odpowiedzi ({n})',
+  ],
+  'Sent to your teacher': 'Wysłano do nauczyciela',
+  'Your teacher marked this wrong. Read the comment and write it again:':
+    'Nauczyciel oznaczył to jako błąd. Przeczytaj komentarz i napisz jeszcze raz:',
+  'Send the new answer': 'Wyślij nową odpowiedź',
+  'Rewrite your answers': 'Popraw swoje odpowiedzi',
+  'Your teacher marked these wrong. Read the comment and try again.':
+    'Nauczyciel oznaczył je jako błędne. Przeczytaj komentarz i spróbuj jeszcze raz.',
   'Test yourself': 'Sprawdź się',
   'An exercise with the words you have practised least so far.': 'Ćwiczenie ze słówek najrzadziej dotąd powtarzanych.',
   Words: 'Słówka',

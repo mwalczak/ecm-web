@@ -118,7 +118,10 @@ function MistakeCard({ mistake, index }: { mistake: Mistake; index: number }) {
         {formatDate(mistake.at)} · <Link to={`/attempts/${mistake.attempt_id}`}>{mistake.exercise.title}</Link> ·{' '}
         {mistake.exercise.category.path}
       </p>
-      <AnswerResult index={index} answer={{ ...mistake, correct: false, type: mistake.type }} />
+      <AnswerResult
+        index={index}
+        answer={{ ...mistake, correct: false, type: mistake.type, can_retry: false, earlier_tries: [] }}
+      />
     </div>
   );
 }
