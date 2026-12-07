@@ -1191,3 +1191,66 @@ table.table {
   margin: 0;
   box-shadow: 0 6px 24px rgb(20 37 58 / 22%);
 }
+
+/* Word bank: words to drag or tap into the gaps */
+.word-bank {
+  position: sticky;
+  z-index: 5;
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 6px 16px -12px rgb(0 0 0 / 0.35);
+}
+.word-bank .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--blue);
+  background: var(--blue-tint);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.chip.used {
+  opacity: 0.4;
+  text-decoration: line-through;
+  border-style: dashed;
+}
+.chip.dragging {
+  opacity: 0.25;
+}
+.ghost-chip {
+  position: fixed;
+  z-index: 100;
+  pointer-events: none;
+  transform: translate(-50%, -120%);
+  box-shadow: 0 8px 20px -8px rgb(0 0 0 / 0.4);
+  cursor: grabbing;
+}
+input.gap-selected {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 18%, transparent);
+}
+input.drop-over {
+  border-color: var(--red);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--red) 22%, transparent);
+}
+@media (max-width: 640px) {
+  .word-bank {
+    padding: 10px;
+  }
+  .word-bank .chip {
+    padding: 5px 12px;
+  }
+}

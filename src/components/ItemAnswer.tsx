@@ -8,11 +8,16 @@ export function ItemAnswer({
   index,
   value,
   onChange,
+  selected,
+  onSelect,
 }: {
   item: Item;
   index: number;
   value: string;
   onChange: (value: string) => void;
+  /** The gap the word bank fills when a word is tapped. */
+  selected?: boolean;
+  onSelect?: () => void;
 }) {
   const [showHint, setShowHint] = useState(false);
   const id = `item-${item.id}`;
@@ -51,6 +56,15 @@ export function ItemAnswer({
             spellCheck={false}
             value={value}
             onChange={(e) => onChange(e.target.value)}
+            onFocus={onSelect}
+            onDrop={(e) => {
+              const word = e.dataTransfer.getData('text/plain').trim();
+              if (!word) return;
+              e.preventDefault();
+              onChange(word);
+            }}
+            data-gap={item.id}
+            className={selected ? 'gap-selected' : undefined}
             style={{ maxWidth: 420 }}
           />
         )}

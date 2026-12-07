@@ -7,6 +7,7 @@ import { useToast } from '../components/Toast';
 import { BackLink, CategoryPath, LevelBadge, PageHead } from '../components/ui';
 import { t, tn } from '../i18n';
 import { Passage } from '../components/Passage';
+import { WordBank } from '../components/WordBank';
 
 /** A student answers an exercise. */
 export function DoExercise({ exercise }: { exercise: Exercise }) {
@@ -14,6 +15,22 @@ export function DoExercise({ exercise }: { exercise: Exercise }) {
   const navigate = useNavigate();
   const toast = useToast();
   const client = useQueryClient();
+  const gaps = exercise.items.filter((i) => i.type === 'gap_fill').map((i) => i.id);
+  const bank = gaps.length ? exercise.word_bank : [];
+  const [selected, setSelected] = useState<string | undefined>(gaps[0]);
+  const place = (gap: string, word: string) => {
+    const next = { ...answers, [gap]: word };
+    setAnswers(next);
+    // Move on to the next empty gap, so tapping word after word fills them in order.
+    const after = [...gaps.slice(gaps.indexOf(gap) + 1), ...gaps].find((g) => !next[g]?.trim());
+    setSelected(after ?? gap);
+  };
+  const tap = (word: string) => {
+    const gap = selected ?? gaps.find((g) => !answers[g]?.trim()) ?? gaps[0];
+    if (!gap) return;
+    place(gap, word);
+    document.getElementById(`item-${gap}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  };
   const answered = exercise.items.filter((i) => answers[i.id]?.trim()).length;
   const submit = useMutation({
     mutationFn: () =>
@@ -69,6 +86,14 @@ export function DoExercise({ exercise }: { exercise: Exercise }) {
       {exercise.passage && (
         <Passage text={exercise.passage} keyWords={exercise.key_words} exerciseId={exercise.id} canAdd />
       )}
+      {bank.length > 0 && (
+        <WordBank
+          words={bank}
+          used={gaps.map((g) => answers[g] ?? '').filter((a) => a.trim())}
+          onPlace={place}
+          onTap={tap}
+        />
+      )}
       {exercise.items.map((item, i) => (
         <ItemAnswer
           key={item.id}
@@ -76,6 +101,8 @@ export function DoExercise({ exercise }: { exercise: Exercise }) {
           index={i}
           value={answers[item.id] ?? ''}
           onChange={(v) => setAnswers((a) => ({ ...a, [item.id]: v }))}
+          selected={bank.length > 0 && selected === item.id}
+          onSelect={() => setSelected(item.id)}
         />
       ))}
       <div className="submit-bar">

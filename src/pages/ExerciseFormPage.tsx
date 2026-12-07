@@ -93,6 +93,7 @@ function ExerciseForm({ exercise }: { exercise?: Exercise }) {
     passage: exercise?.passage ?? '',
     media_url: exercise?.media_url ?? '',
     key_words: (exercise?.key_words ?? []).map((k) => (k.meaning ? `${k.word} — ${k.meaning}` : k.word)).join('\n'),
+    word_bank: (exercise?.word_bank ?? []).join('\n'),
     l1: exercise?.l1 ?? 'pl',
     rationale: exercise?.rationale ?? '',
   });
@@ -115,6 +116,10 @@ function ExerciseForm({ exercise }: { exercise?: Exercise }) {
         ...meta,
         level_max: meta.level_max || null,
         key_words: parseKeyWords(meta.key_words),
+        word_bank: meta.word_bank
+          .split('\n')
+          .map((w) => w.trim())
+          .filter(Boolean),
         items: items.map((i) => ({
           id: i.id || null,
           type: i.type,
@@ -278,6 +283,25 @@ function ExerciseForm({ exercise }: { exercise?: Exercise }) {
           + Open answer
         </button>
       </div>
+      {(items.some((i) => i.type === 'gap_fill') || meta.word_bank) && (
+        <section className="card">
+          <label className="field">
+            <span>
+              Word bank{' '}
+              <span className="hint">
+                optional, one per line: words students drag or tap into the gaps instead of typing. Add one or two extra
+                words so the last gap isn't a giveaway.
+              </span>
+            </span>
+            <textarea
+              value={meta.word_bank}
+              onChange={(e) => setMeta({ ...meta, word_bank: e.target.value })}
+              rows={4}
+              placeholder={'had taken\nwould be\nwent'}
+            />
+          </label>
+        </section>
+      )}
       <div className="submit-bar">
         <span className="muted">{items.length} questions</span>
         <span className="spacer" />

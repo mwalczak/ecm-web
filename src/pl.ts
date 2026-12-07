@@ -238,4 +238,6 @@ export const PL: Record<string, string | [string, string, string]> = {
   'You remembered {remembered} of {total}.': 'Zapamiętane: {remembered} z {total}.',
   'The others come back tomorrow.': 'Pozostałe wrócą jutro.',
   'Back to my vocabulary': 'Wróć do słówek',
+  'Word bank': 'Bank słów',
+  'Drag a word into a gap, or tap it:': 'Przeciągnij słowo do luki albo je dotknij:',
 };

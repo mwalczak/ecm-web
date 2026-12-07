@@ -1106,6 +1106,11 @@ export interface components {
       slug?: string | null;
       /** @example Third conditional: regrets */
       title: string;
+      /**
+       * @description Words students drag or tap into the gaps instead of typing (up to 40): usually the gap-fill answers, plus a
+       *     few that fit no gap so the last one isn't a giveaway. Students see them before answering.
+       */
+      word_bank?: string[];
     };
     CreateGroup: {
       description?: string | null;
@@ -1240,6 +1245,11 @@ export interface components {
       title: string;
       /** Format: date-time */
       updated_at: string;
+      /**
+       * @description Words for the gaps: apps show them as chips students drag or tap into gap-fill answers instead of typing.
+       *     Shown to students before they answer, so it may hold extra words that fit no gap.
+       */
+      word_bank: string[];
     };
     /** @description An exercise mentioned in another record. */
     ExerciseRef: {
@@ -1560,6 +1570,11 @@ export interface components {
         title: string;
         /** Format: date-time */
         updated_at: string;
+        /**
+         * @description Words for the gaps: apps show them as chips students drag or tap into gap-fill answers instead of typing.
+         *     Shown to students before they answer, so it may hold extra words that fit no gap.
+         */
+        word_bank: string[];
       }[];
       /** Format: int64 */
       next_offset?: number | null;
@@ -1811,6 +1826,8 @@ export interface components {
       /** @description `null` clears it. */
       slug?: string | null;
       title?: string | null;
+      /** @description Replaces the word bank; `[]` removes it. */
+      word_bank?: string[] | null;
     };
     UpdateGroup: {
       /** @description An empty string clears it. */

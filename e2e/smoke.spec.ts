@@ -334,6 +334,16 @@ test('a student adds key words from a reading to their vocabulary and practises 
   // "parade" came with its sentence from the reading, so it is that sentence with a gap.
   await expect(page.getByText('Complete the sentence: Many miners are reluctant to miss the ___.')).toBeVisible();
   await expect(page.locator('.item')).toHaveCount(1);
+  // The gap's word is in the word bank, with another of the student's words; drag it into the gap.
+  const bank = page.getByRole('region', { name: 'Word bank' });
+  await expect(bank.locator('.chip')).toHaveCount(2);
+  const gap = page.locator('[data-gap]');
+  await bank.getByRole('button', { name: 'parade' }).dragTo(gap);
+  await expect(gap).toHaveValue('parade');
+  await expect(bank.getByRole('button', { name: 'parade' })).toHaveClass(/used/);
+  // Tapping another word replaces it in the selected gap.
+  await bank.getByRole('button', { name: 'reluctant' }).click();
+  await expect(gap).toHaveValue('reluctant');
 
   // The teacher sees them on the student's page.
   const words = await call(request, 'GET', `/v1/students/${student.id}/vocabulary`, teacherKey);
