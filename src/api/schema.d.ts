@@ -235,14 +235,16 @@ export interface paths {
     };
     /**
      * List exercises.
-     * @description Newest first. Teachers see all exercises; students the ones they made and the ones assigned to them.
+     * @description Newest first. Teachers see all exercises; students the library (shared exercises), the ones they made and the
+     *     ones assigned to them.
      */
     get: operations['listExercises'];
     put?: never;
     /**
      * Create an exercise.
      * @description Teachers create exercises for anyone and can assign them at once with `assign_to`. Students (or their agents)
-     *     create exercises for themselves: those are assigned to them and visible only to them and the teacher.
+     *     create exercises for themselves: those are assigned to them and visible only to them and the teacher. Teachers'
+     *     exercises go to the library for every student unless `shared` is `false`.
      */
     post: operations['createExercise'];
     delete?: never;
@@ -312,7 +314,7 @@ export interface paths {
     put?: never;
     /**
      * Submit an attempt.
-     * @description The student answers an exercise assigned to them. Multiple-choice and gap-fill answers are graded at once and the
+     * @description The student answers an exercise assigned to them, or one from the library (it is then assigned to them). Multiple-choice and gap-fill answers are graded at once and the
      *     result shows the right answers, explanations and L1 notes; open answers wait for the teacher. Students can try
      *     again: every attempt is kept.
      */
@@ -1102,6 +1104,11 @@ export interface components {
       passage?: string | null;
       /** @description Why this exercise, e.g. "missed 4 of 6 third-conditional items last week". */
       rationale?: string | null;
+      /**
+       * @description Teachers: put it in the library, where every student can find and do it (default `true`). Students'
+       *     exercises are always private.
+       */
+      shared?: boolean | null;
       /** @description Optional stable name, e.g. `third-conditional-c1`. */
       slug?: string | null;
       /** @example Third conditional: regrets */
@@ -1236,10 +1243,14 @@ export interface components {
       level_max?: components['schemas']['Level'] | null;
       /** @description Audio or video, e.g. for listening. */
       media_url?: string | null;
+      /** @description For students: it is assigned to them or they made it (otherwise they found it in the library). */
+      mine: boolean;
       /** @description A reading text or listening transcript the items refer to. */
       passage?: string | null;
-      /** @description Why the exercise was made, e.g. which mistakes it targets. */
+      /** @description Why the exercise was made, e.g. which mistakes it targets. Only for teachers and the author. */
       rationale?: string | null;
+      /** @description In the library: every student can see and do it. Students' own exercises and vocabulary quizzes are private. */
+      shared: boolean;
       /** @description Optional stable name, e.g. `cleft-c1`. */
       slug?: string | null;
       title: string;
@@ -1561,10 +1572,14 @@ export interface components {
         level_max?: components['schemas']['Level'] | null;
         /** @description Audio or video, e.g. for listening. */
         media_url?: string | null;
+        /** @description For students: it is assigned to them or they made it (otherwise they found it in the library). */
+        mine: boolean;
         /** @description A reading text or listening transcript the items refer to. */
         passage?: string | null;
-        /** @description Why the exercise was made, e.g. which mistakes it targets. */
+        /** @description Why the exercise was made, e.g. which mistakes it targets. Only for teachers and the author. */
         rationale?: string | null;
+        /** @description In the library: every student can see and do it. Students' own exercises and vocabulary quizzes are private. */
+        shared: boolean;
         /** @description Optional stable name, e.g. `cleft-c1`. */
         slug?: string | null;
         title: string;
@@ -1823,6 +1838,8 @@ export interface components {
       media_url?: string | null;
       passage?: string | null;
       rationale?: string | null;
+      /** @description Teachers: put it in the library for every student, or take it out. */
+      shared?: boolean | null;
       /** @description `null` clears it. */
       slug?: string | null;
       title?: string | null;
@@ -2864,6 +2881,10 @@ export interface operations {
         author?: string;
         /** @description Exercises assigned to this student (teachers). */
         student?: string;
+        /** @description `true`: only the caller's own and assigned ones; `false`: only the library ones that aren't. */
+        mine?: boolean;
+        /** @description Only shared (library) exercises, or only private ones. */
+        shared?: boolean;
         /** @description Part of the title. */
         q?: string;
         /** @description 1 to 200, default 50. */

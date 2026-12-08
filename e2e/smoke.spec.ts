@@ -401,3 +401,51 @@ test('a student rewrites an answer the teacher marked wrong', async ({ page, req
   });
   expect(done.answers[0]).toMatchObject({ given: 'I wish I had studied more.', correct: true, can_retry: false });
 });
+
+test('a new student picks an exercise from the library and does it', async ({ page, request }, info) => {
+  test.skip(!teacherKey, 'set TEACHER_KEY');
+  const slug = `e2e-lib-${run}-${info.project.name}`;
+  await call(request, 'POST', '/v1/categories', teacherKey, { name: `Library ${slug}`, slug });
+  const title = `Library pick ${run} ${info.project.name}`;
+  await call(request, 'POST', '/v1/exercises', teacherKey, {
+    category: slug,
+    level: 'B2',
+    title,
+    items: [
+      {
+        type: 'gap_fill',
+        prompt: 'She ___ (go) home early yesterday.',
+        answers: ['went'],
+        explanation: 'Past simple.',
+      },
+    ],
+  });
+  await call(request, 'POST', '/v1/exercises', teacherKey, {
+    category: slug,
+    level: 'B2',
+    title: `Private ${title}`,
+    shared: false,
+    items: [{ type: 'gap_fill', prompt: 'x ___', answers: ['y'] }],
+  });
+  const student = await call(request, 'POST', '/v1/students', teacherKey, {
+    email: `${slug}@example.com`,
+    name: 'Nowy',
+    level: 'B2',
+    send_key: false,
+  });
+  const { key } = await call(request, 'POST', `/v1/students/${student.id}/keys`, teacherKey, { name: 'e2e' });
+  await signIn(page, key);
+
+  // Nothing assigned yet: the start page sends them to the library.
+  await page.getByRole('link', { name: 'Choose any exercise from the library to practise.' }).click();
+  await page.getByPlaceholder('Search titles').fill(title);
+  await expect(page.getByRole('link', { name: new RegExp(title) })).toHaveCount(1);
+  await page.getByRole('link', { name: new RegExp(title) }).click();
+  await page.getByPlaceholder('Your answer').fill('went');
+  await page.getByRole('button', { name: 'Check my answers' }).click();
+  await expect(page.getByRole('heading', { name: 'Perfect score!' })).toBeVisible();
+
+  // It is now among their own exercises, done.
+  await page.goto('/exercises?mine=1');
+  await expect(page.getByRole('link', { name: new RegExp(title) })).toContainText('Done');
+});

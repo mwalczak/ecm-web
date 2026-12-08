@@ -94,6 +94,7 @@ function ExerciseForm({ exercise }: { exercise?: Exercise }) {
     media_url: exercise?.media_url ?? '',
     key_words: (exercise?.key_words ?? []).map((k) => (k.meaning ? `${k.word} — ${k.meaning}` : k.word)).join('\n'),
     word_bank: (exercise?.word_bank ?? []).join('\n'),
+    shared: exercise?.shared ?? true,
     l1: exercise?.l1 ?? 'pl',
     rationale: exercise?.rationale ?? '',
   });
@@ -249,6 +250,16 @@ function ExerciseForm({ exercise }: { exercise?: Exercise }) {
             </label>
           </div>
         </details>
+        <label className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
+          <input
+            type="checkbox"
+            checked={meta.shared}
+            onChange={(e) => setMeta({ ...meta, shared: e.target.checked })}
+          />
+          <span>
+            In the library <span className="hint">every student can find and do it; untick for a private exercise</span>
+          </span>
+        </label>
         <label className="field">
           <span>
             Why this exercise <span className="hint">e.g. which mistakes it targets</span>

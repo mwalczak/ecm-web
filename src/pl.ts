@@ -53,8 +53,6 @@ export const PL: Record<string, string | [string, string, string]> = {
   'To do': 'Do zrobienia',
   'Waiting for review': 'Czeka na sprawdzenie',
   Done: 'Gotowe',
-  'Nothing to do right now. Your teacher will add exercises soon.':
-    'Na razie nie masz nic do zrobienia. Nauczyciel wkrótce doda ćwiczenia.',
   'Recently done': 'Ostatnio zrobione',
   'Nothing finished yet.': 'Jeszcze nic nie skończone.',
   Start: 'Zacznij',
@@ -64,7 +62,6 @@ export const PL: Record<string, string | [string, string, string]> = {
   Level: 'Poziom',
 
   // Exercises
-  'Exercises from your teacher and the ones you made.': 'Ćwiczenia od nauczyciela i te przygotowane samodzielnie.',
   'Search titles': 'Szukaj w tytułach',
   'All categories': 'Wszystkie kategorie',
   'Choose a category': 'Wybierz kategorię',
@@ -240,4 +237,11 @@ export const PL: Record<string, string | [string, string, string]> = {
   'Back to my vocabulary': 'Wróć do słówek',
   'Word bank': 'Bank słów',
   'Drag a word into a gap, or tap it:': 'Przeciągnij słowo do luki albo je dotknij:',
+  'Choose any exercise to practise. Your teacher sees how it went.':
+    'Wybierz dowolne ćwiczenie i poćwicz. Nauczyciel zobaczy, jak poszło.',
+  'All exercises': 'Wszystkie ćwiczenia',
+  Mine: 'Moje',
+  'Choose an exercise': 'Wybierz ćwiczenie',
+  'Nothing to do right now.': 'Na razie nic do zrobienia.',
+  'Choose any exercise from the library to practise.': 'Wybierz dowolne ćwiczenie z biblioteki i poćwicz.',
 };

@@ -14,6 +14,8 @@ export function ExercisesPage() {
   const category = params.get('category') ?? '';
   const level = (params.get('level') ?? '') as Level | '';
   const q = params.get('q') ?? '';
+  // Students: everything in the library, or only what was assigned to them and what they made.
+  const onlyMine = !teacher && params.get('mine') === '1';
   const [limit, setLimit] = useState(50);
   const set = (key: string, value: string) => {
     const next = new URLSearchParams(params);
@@ -29,11 +31,19 @@ export function ExercisesPage() {
   });
   const byExercise = new Map((mine.data?.items ?? []).map((a) => [a.exercise.id, a]));
   const exercises = useQuery({
-    queryKey: ['exercises', { category, level, q, limit }],
+    queryKey: ['exercises', { category, level, q, limit, onlyMine }],
     queryFn: () =>
       unwrap(
         api.GET('/v1/exercises', {
-          params: { query: { category: category || undefined, level: level || undefined, q: q || undefined, limit } },
+          params: {
+            query: {
+              category: category || undefined,
+              level: level || undefined,
+              q: q || undefined,
+              mine: onlyMine || undefined,
+              limit,
+            },
+          },
         }),
       ),
     placeholderData: (previous) => previous,
@@ -42,7 +52,11 @@ export function ExercisesPage() {
     <div className="stack">
       <PageHead
         title={t('Exercises')}
-        sub={teacher ? 'Your library. Agents add to it too.' : t('Exercises from your teacher and the ones you made.')}
+        sub={
+          teacher
+            ? 'Your library. Students can do any exercise in it; private ones only the students they are assigned to.'
+            : t('Choose any exercise to practise. Your teacher sees how it went.')
+        }
         actions={
           teacher && (
             <Link className="btn accent" to="/exercises/new">
@@ -51,6 +65,26 @@ export function ExercisesPage() {
           )
         }
       />
+      {!teacher && (
+        <div className="row" role="tablist">
+          {(
+            [
+              ['', t('All exercises')],
+              ['1', t('Mine')],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              role="tab"
+              aria-selected={(params.get('mine') ?? '') === value}
+              className={`btn small ${(params.get('mine') ?? '') === value ? '' : 'ghost'}`}
+              onClick={() => set('mine', value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="filters">
         <input
           type="search"
@@ -96,6 +130,7 @@ export function ExercisesPage() {
 }
 
 function ExerciseRow({ exercise: e, assignment: a }: { exercise: Exercise; assignment?: Assignment }) {
+  const teacher = useIsTeacher();
   const skills = [...new Set(e.items.map((i) => i.skill).filter(Boolean))];
   return (
     <Link
@@ -108,6 +143,7 @@ function ExerciseRow({ exercise: e, assignment: a }: { exercise: Exercise; assig
           <b style={{ fontSize: '1.05rem', color: 'var(--blue)' }}>{e.title}</b>
           <LevelBadge level={e.level} max={e.level_max} />
           {a && <StatusBadge status={a.status} />}
+          {teacher && !e.shared && <span className="badge grey">Private</span>}
           {a && a.status !== 'completed' && <DueBadge dueOn={a.due_on} />}
           {a && a.attempts > 1 && <span className="small muted">{tn(a.attempts, '{n} attempt', '{n} attempts')}</span>}
         </div>

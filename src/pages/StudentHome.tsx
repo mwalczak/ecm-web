@@ -58,11 +58,19 @@ export function StudentHome() {
       <section className="card">
         <div className="card-head">
           <h2>{t('To do')}</h2>
+          <Link className="btn ghost small" to={me?.level ? `/exercises?level=${me.level}` : '/exercises'}>
+            {t('Choose an exercise')}
+          </Link>
         </div>
         <Loaded query={open}>
           {(page) =>
             page.items.length === 0 ? (
-              <Empty>{t('Nothing to do right now. Your teacher will add exercises soon.')}</Empty>
+              <Empty>
+                {t('Nothing to do right now.')}{' '}
+                <Link to={me?.level ? `/exercises?level=${me.level}` : '/exercises'}>
+                  {t('Choose any exercise from the library to practise.')}
+                </Link>
+              </Empty>
             ) : (
               <ul className="list">
                 {page.items.map((a) => (
