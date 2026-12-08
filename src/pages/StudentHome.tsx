@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, unwrap, type Assignment } from '../api/client';
+import { api, unwrap, type Assignment, type Level } from '../api/client';
+import { ExerciseBrowser, type ExerciseFilters } from './ExercisesPage';
 import { CategoryPath, DueBadge, Empty, LevelBadge, Loaded, PageHead, StatusBadge } from '../components/ui';
 import { formatDate } from '../format';
 import { useMe } from '../session';
@@ -58,19 +60,16 @@ export function StudentHome() {
       <section className="card">
         <div className="card-head">
           <h2>{t('To do')}</h2>
-          <Link className="btn ghost small" to={me?.level ? `/exercises?level=${me.level}` : '/exercises'}>
-            {t('Choose an exercise')}
-          </Link>
+          {open.data?.items.length !== 0 && (
+            <Link className="btn ghost small" to={me?.level ? `/exercises?level=${me.level}` : '/exercises'}>
+              {t('Choose an exercise')}
+            </Link>
+          )}
         </div>
         <Loaded query={open}>
           {(page) =>
             page.items.length === 0 ? (
-              <Empty>
-                {t('Nothing to do right now.')}{' '}
-                <Link to={me?.level ? `/exercises?level=${me.level}` : '/exercises'}>
-                  {t('Choose any exercise from the library to practise.')}
-                </Link>
-              </Empty>
+              <Empty>{t('Nothing assigned right now. Choose any exercise below to practise.')}</Empty>
             ) : (
               <ul className="list">
                 {page.items.map((a) => (
@@ -81,6 +80,7 @@ export function StudentHome() {
           }
         </Loaded>
       </section>
+      {open.data?.items.length === 0 && <Library level={me?.level ?? ''} />}
       <section className="card">
         <h2>{t('Recently done')}</h2>
         <Loaded query={done}>
@@ -128,5 +128,16 @@ function AssignmentRow({ assignment: a }: { assignment: Assignment }) {
         {action}
       </Link>
     </li>
+  );
+}
+
+/** With nothing assigned, the whole library right here, starting at the student's level. */
+function Library({ level }: { level: Level | '' }) {
+  const [filters, setFilters] = useState<ExerciseFilters>({ category: '', level, q: '', mine: '' });
+  return (
+    <section className="stack" style={{ gap: 12 }}>
+      <h2>{t('Choose an exercise')}</h2>
+      <ExerciseBrowser filters={filters} set={(key, value) => setFilters((f) => ({ ...f, [key]: value }))} />
+    </section>
   );
 }

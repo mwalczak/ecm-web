@@ -242,6 +242,6 @@ export const PL: Record<string, string | [string, string, string]> = {
   'All exercises': 'Wszystkie ćwiczenia',
   Mine: 'Moje',
   'Choose an exercise': 'Wybierz ćwiczenie',
-  'Nothing to do right now.': 'Na razie nic do zrobienia.',
-  'Choose any exercise from the library to practise.': 'Wybierz dowolne ćwiczenie z biblioteki i poćwicz.',
+  'Nothing assigned right now. Choose any exercise below to practise.':
+    'Na razie nic nie jest zadane. Wybierz poniżej dowolne ćwiczenie i poćwicz.',
 };

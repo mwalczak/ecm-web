@@ -436,8 +436,9 @@ test('a new student picks an exercise from the library and does it', async ({ pa
   const { key } = await call(request, 'POST', `/v1/students/${student.id}/keys`, teacherKey, { name: 'e2e' });
   await signIn(page, key);
 
-  // Nothing assigned yet: the start page sends them to the library.
-  await page.getByRole('link', { name: 'Choose any exercise from the library to practise.' }).click();
+  // Nothing assigned yet: the start page lists the library, at their level.
+  await expect(page.getByText('Nothing assigned right now.')).toBeVisible();
+  await expect(page.getByLabel('Level')).toHaveValue('B2');
   await page.getByPlaceholder('Search titles').fill(title);
   await expect(page.getByRole('link', { name: new RegExp(title) })).toHaveCount(1);
   await page.getByRole('link', { name: new RegExp(title) }).click();

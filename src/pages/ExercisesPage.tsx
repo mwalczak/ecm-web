@@ -11,18 +11,60 @@ import { t, tn } from '../i18n';
 export function ExercisesPage() {
   const teacher = useIsTeacher();
   const [params, setParams] = useSearchParams();
-  const category = params.get('category') ?? '';
-  const level = (params.get('level') ?? '') as Level | '';
-  const q = params.get('q') ?? '';
-  // Students: everything in the library, or only what was assigned to them and what they made.
-  const onlyMine = !teacher && params.get('mine') === '1';
-  const [limit, setLimit] = useState(50);
   const set = (key: string, value: string) => {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
     else next.delete(key);
     setParams(next, { replace: true });
   };
+  return (
+    <div className="stack">
+      <PageHead
+        title={t('Exercises')}
+        sub={
+          teacher
+            ? 'Your library. Students can do any exercise in it; private ones only the students they are assigned to.'
+            : t('Choose any exercise to practise. Your teacher sees how it went.')
+        }
+        actions={
+          teacher && (
+            <Link className="btn accent" to="/exercises/new">
+              New exercise
+            </Link>
+          )
+        }
+      />
+      <ExerciseBrowser
+        filters={{
+          category: params.get('category') ?? '',
+          level: (params.get('level') ?? '') as Level | '',
+          q: params.get('q') ?? '',
+          mine: params.get('mine') ?? '',
+        }}
+        set={set}
+        tabs={!teacher}
+      />
+    </div>
+  );
+}
+
+export type ExerciseFilters = { category: string; level: Level | ''; q: string; mine: string };
+
+/** Filters and the list of exercises: for students the library, with where they are with each one. */
+export function ExerciseBrowser({
+  filters: { category, level, q, mine: mineTab },
+  set,
+  tabs,
+}: {
+  filters: ExerciseFilters;
+  set: (key: keyof ExerciseFilters, value: string) => void;
+  /** Students: tabs for the whole library and only their own exercises. */
+  tabs?: boolean;
+}) {
+  const teacher = useIsTeacher();
+  // Students: everything in the library, or only what was assigned to them and what they made.
+  const onlyMine = !teacher && mineTab === '1';
+  const [limit, setLimit] = useState(50);
   // Students: where they are with each exercise (to do, waiting for review, done).
   const mine = useQuery({
     queryKey: ['assignments', 'me', 'all'],
@@ -49,23 +91,8 @@ export function ExercisesPage() {
     placeholderData: (previous) => previous,
   });
   return (
-    <div className="stack">
-      <PageHead
-        title={t('Exercises')}
-        sub={
-          teacher
-            ? 'Your library. Students can do any exercise in it; private ones only the students they are assigned to.'
-            : t('Choose any exercise to practise. Your teacher sees how it went.')
-        }
-        actions={
-          teacher && (
-            <Link className="btn accent" to="/exercises/new">
-              New exercise
-            </Link>
-          )
-        }
-      />
-      {!teacher && (
+    <>
+      {tabs && (
         <div className="row" role="tablist">
           {(
             [
@@ -76,8 +103,8 @@ export function ExercisesPage() {
             <button
               key={value}
               role="tab"
-              aria-selected={(params.get('mine') ?? '') === value}
-              className={`btn small ${(params.get('mine') ?? '') === value ? '' : 'ghost'}`}
+              aria-selected={mineTab === value}
+              className={`btn small ${mineTab === value ? '' : 'ghost'}`}
               onClick={() => set('mine', value)}
             >
               {label}
@@ -125,7 +152,7 @@ export function ExercisesPage() {
           )
         }
       </Loaded>
-    </div>
+    </>
   );
 }
 
