@@ -72,7 +72,7 @@ export function LoginPage() {
   return (
     <div className="login">
       <form className="card" onSubmit={submit}>
-        <img src="/logo.png" alt="Connect English Method" width={220} height={171} />
+        <img src="/logo.svg" alt="Connect English Method" width={220} height={167} />
         <LanguageSwitch />
         <div>
           <h1 style={{ fontSize: '1.4rem' }}>{t('Sign in')}</h1>
