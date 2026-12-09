@@ -244,4 +244,26 @@ export const PL: Record<string, string | [string, string, string]> = {
   'Choose an exercise': 'Wybierz ćwiczenie',
   'Nothing assigned right now. Choose any exercise below to practise.':
     'Na razie nic nie jest zadane. Wybierz poniżej dowolne ćwiczenie i poćwicz.',
+  'Your AI agent': 'Twój agent AI',
+  'Practise between lessons with an AI agent that can browse the web (e.g. Claude or ChatGPT). Copy this prompt and paste it into the agent: your key is already in it.':
+    'Ćwicz między lekcjami z agentem AI, który ma dostęp do internetu (np. Claude albo ChatGPT). Skopiuj to polecenie i wklej je agentowi: Twój klucz już w nim jest.',
+  'Prompt for your agent': 'Polecenie dla agenta',
+  'Copy prompt': 'Kopiuj polecenie',
+  'Prompt copied': 'Skopiowano polecenie',
+  'Copy key only': 'Kopiuj sam klucz',
+  'Key copied': 'Skopiowano klucz',
+  'Your key can no longer be shown. Reset it to get a new one.':
+    'Tego klucza nie da się już pokazać. Zresetuj go, żeby dostać nowy.',
+  'The agent follows': 'Agent korzysta z',
+  'the full instructions for agents': 'pełnej instrukcji dla agentów',
+  'It can do your exercises with you, check your answers, make extra practice and build your vocabulary. Your teacher sees everything it does.':
+    'Może robić z Tobą ćwiczenia, sprawdzać odpowiedzi, przygotowywać dodatkowe zadania i rozwijać Twoje słownictwo. Nauczyciel widzi wszystko, co robi.',
+  'Keep this key private.': 'Nie udostępniaj tego klucza.',
+  'Anyone who has it can open your profile, see your answers and act as you. Paste it only into agents you trust. If you think it has leaked, reset it: the old key stops working at once.':
+    'Każdy, kto go ma, może otworzyć Twój profil, zobaczyć Twoje odpowiedzi i działać w Twoim imieniu. Wklejaj go tylko zaufanym agentom. Jeśli myślisz, że wyciekł, zresetuj go: stary klucz od razu przestanie działać.',
+  'Reset key': 'Resetuj klucz',
+  'Reset your key? Agents using the old one stop working until you give them the new prompt.':
+    'Zresetować klucz? Agenci ze starym kluczem przestaną działać, dopóki nie dasz im nowego polecenia.',
+  'New key made. The old one no longer works: paste the new prompt into your agent.':
+    'Nowy klucz gotowy. Stary już nie działa: wklej agentowi nowe polecenie.',
 };

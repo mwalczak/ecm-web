@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, unwrap, type Student } from '../api/client';
 import { KeysPanel } from '../components/KeysPanel';
+import { AgentKeyCard } from '../components/AgentKeyCard';
 import { useToast } from '../components/Toast';
 import { LevelBadge, Loaded, PageHead } from '../components/ui';
 import { useMe } from '../session';
@@ -33,7 +34,7 @@ export function ProfilePage() {
         ) : (
           <TeacherProfile name={me?.name ?? ''} />
         )}
-        <KeysPanel />
+        {me?.role === 'student' ? <AgentKeyCard /> : <KeysPanel />}
       </div>
     </div>
   );

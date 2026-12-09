@@ -543,6 +543,33 @@ export interface paths {
     patch: operations['updateMe'];
     trace?: never;
   };
+  '/v1/me/agent-key': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get my agent key.
+     * @description Each person has one key for their AI agents, which the app can show again (it is stored encrypted). Made the
+     *     first time it is asked for.
+     */
+    get: operations['getMyAgentKey'];
+    put?: never;
+    /**
+     * Reset my agent key.
+     * @description Revokes every key of the caller that doesn't expire (the agent key, the one from the welcome e-mail, any made
+     *     with `POST /v1/me/keys`) and makes a new agent key. Web sign-ins keep working. Use it when the key may have leaked
+     *     or to cut off an agent.
+     */
+    post: operations['resetMyAgentKey'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/me/keys': {
     parameters: {
       query?: never;
@@ -845,6 +872,10 @@ export interface components {
       meaning?: string | null;
       /** @example reluctant */
       word: string;
+    };
+    AgentKey: components['schemas']['ApiKey'] & {
+      /** @description The key to give AI agents. `null` if it can't be shown any more (the server's secret changed): reset it. */
+      key?: string | null;
     };
     /** @description One answer, with a copy of the item as it was when answered. */
     Answer: {
@@ -4355,6 +4386,82 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Missing or invalid API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
+  getMyAgentKey: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AgentKey'];
+        };
+      };
+      /** @description Missing or invalid API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
+  resetMyAgentKey: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AgentKey'];
         };
       };
       /** @description Missing or invalid API key */

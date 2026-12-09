@@ -23,11 +23,11 @@ export function agentLinks(webUrl: string, info?: Info | null): AgentLinks {
   };
 }
 
-/** The prompt a student gives their agent; `<KEY>` is for them to replace. */
-export function agentPrompt({ apiUrl, studentGuideUrl }: AgentLinks): string {
+/** The prompt a student gives their agent, with their key in it (or `<KEY>` for them to replace). */
+export function agentPrompt({ apiUrl, studentGuideUrl }: AgentLinks, key = '<KEY>'): string {
   return [
     `You are my English tutor. Use the ECM API at ${apiUrl} with the header`,
-    `"Authorization: Bearer <KEY>". First read and follow the guide at`,
+    `"Authorization: Bearer ${key}". First read and follow the guide at`,
     `${studentGuideUrl}. Then read my learning context`,
     `(GET /v1/students/me/context), tell me in a few sentences what is due and where I make`,
     `mistakes, and help me do my assigned exercises and readings: ask me the questions one by`,
@@ -51,13 +51,11 @@ export function studentMessage(links: AgentLinks): string {
   return [
     'Practise with your own AI agent',
     '',
-    `1. Sign in at ${links.webUrl} with Google, go to Profile → API keys, create a key called e.g. "Claude agent" and copy it (it's shown only once).`,
+    `1. Sign in at ${links.webUrl} with Google and open Profile.`,
     '',
-    '2. Give your agent this prompt, with your key in place of <KEY>:',
+    '2. Under "Your AI agent", press "Copy prompt" and paste it into your agent. Your key is already in it.',
     '',
-    agentPrompt(links),
-    '',
-    '3. Keep your key private. If you lose it or stop using an agent, revoke the key in Profile.',
+    '3. Keep the prompt private: the key in it opens your account. If it may have leaked, press "Reset key" in Profile.',
     '',
     'Your agent needs to be able to make web requests (for example Claude Code, or Claude or ChatGPT with web access or actions).',
   ].join('\n');

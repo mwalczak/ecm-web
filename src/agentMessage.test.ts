@@ -16,9 +16,11 @@ describe('agent message', () => {
     });
     const message = studentMessage(links);
     expect(message).toContain('Sign in at https://web.test with Google');
-    expect(message).toContain('Use the ECM API at https://api.test with the header');
-    expect(message).toContain('read and follow the guide at https://api.test/skills/ecm-student/SKILL.md.');
-    expect(message).toContain(agentPrompt(links));
+    expect(message).toContain('Copy prompt');
+    // In the app the student's key is in the prompt.
+    const prompt = agentPrompt(links, 'ecm_u_abc');
+    expect(prompt).toContain('Use the ECM API at https://api.test with the header "Authorization: Bearer ecm_u_abc"');
+    expect(prompt).toContain('read and follow the guide at https://api.test/skills/ecm-student/SKILL.md.');
     expect(teacherPrompt(links)).toContain('https://api.test/skills/ecm-teacher/SKILL.md');
   });
 

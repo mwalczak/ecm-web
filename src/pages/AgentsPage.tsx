@@ -32,17 +32,17 @@ export function AgentsPage() {
             <h3>Practise with your own AI agent</h3>
             <ol style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 12 }}>
               <li>
-                Sign in at <a href={links.webUrl}>{links.webUrl}</a> with Google, go to <b>Profile → API keys</b>,
-                create a key called e.g. “Claude agent” and copy it (it’s shown only once).
+                Sign in at <a href={links.webUrl}>{links.webUrl}</a> with Google and open <b>Profile</b>.
               </li>
               <li>
-                Give your agent this prompt, with your key in place of <code>&lt;KEY&gt;</code>:
+                Under <b>Your AI agent</b>, press <b>Copy prompt</b> and paste it into your agent. Your key is already
+                in it. The prompt looks like this:
                 <pre className="prompt-box">{agentPrompt(links)}</pre>
-                <button className="btn ghost small" onClick={() => copy(agentPrompt(links), 'Prompt')}>
-                  Copy prompt only
-                </button>
               </li>
-              <li>Keep your key private. If you lose it or stop using an agent, revoke the key in Profile.</li>
+              <li>
+                Keep the prompt private: the key in it opens your account. If it may have leaked, press <b>Reset key</b>{' '}
+                in Profile.
+              </li>
             </ol>
             <p className="small muted">
               Your agent needs to be able to make web requests (for example Claude Code, or Claude or ChatGPT with web

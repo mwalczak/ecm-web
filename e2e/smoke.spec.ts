@@ -450,3 +450,35 @@ test('a new student picks an exercise from the library and does it', async ({ pa
   await page.goto('/exercises?mine=1');
   await expect(page.getByRole('link', { name: new RegExp(title) })).toContainText('Done');
 });
+
+test('a student copies the agent prompt with their key, and resets the key', async ({ page, request }, info) => {
+  test.skip(!teacherKey, 'set TEACHER_KEY');
+  const student = await call(request, 'POST', '/v1/students', teacherKey, {
+    email: `e2e-agent-${run}-${info.project.name}@example.com`,
+    name: 'Ola',
+    send_key: false,
+  });
+  const { key } = await call(request, 'POST', `/v1/students/${student.id}/keys`, teacherKey, { name: 'e2e' });
+  await signIn(page, key);
+  await page.goto('/profile');
+
+  // The prompt holds a working key; no list of keys.
+  const prompt = page.getByLabel('Prompt for your agent');
+  await expect(prompt).toContainText('Authorization: Bearer ecm_u_');
+  await expect(page.getByRole('heading', { name: 'API keys' })).toHaveCount(0);
+  const agentKey = (await prompt.textContent())!.match(/ecm_u_[0-9a-f]+/)![0];
+  expect((await call(request, 'GET', '/v1/students/me/context', agentKey)).student.id).toBe(student.id);
+  await page.reload();
+  await expect(prompt).toContainText(agentKey);
+
+  // Resetting gives a new key; the old one (and the one this browser signed in with) stops working.
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Reset key' }).click();
+  await expect(prompt).not.toContainText(agentKey);
+  for (const old of [agentKey, key]) {
+    const response = await request.fetch('/api/v1/me', { headers: { authorization: `Bearer ${old}` } });
+    expect(response.status()).toBe(401);
+  }
+  await page.reload();
+  await expect(prompt).toContainText('Authorization: Bearer ecm_u_');
+});
