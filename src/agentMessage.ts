@@ -32,7 +32,8 @@ export function agentPrompt({ apiUrl, studentGuideUrl }: AgentLinks, key = '<KEY
     `(GET /v1/students/me/context), tell me in a few sentences what is due and where I make`,
     `mistakes, and help me do my assigned exercises and readings: ask me the questions one by`,
     `one without showing the answers, submit my answers exactly as I gave them, and go`,
-    `through my mistakes with me. When I have time left, practise my vocabulary with me.`,
+    `through my mistakes with me. When I ask, make new exercises for me on what I want to`,
+    `practise (they appear in my app), and add new words to my vocabulary and practise them with me.`,
   ].join(' ');
 }
 

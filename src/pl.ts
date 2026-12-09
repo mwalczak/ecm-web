@@ -256,8 +256,8 @@ export const PL: Record<string, string | [string, string, string]> = {
     'Tego klucza nie da się już pokazać. Zresetuj go, żeby dostać nowy.',
   'The agent follows': 'Agent korzysta z',
   'the full instructions for agents': 'pełnej instrukcji dla agentów',
-  'It can do your exercises with you, check your answers, make extra practice and build your vocabulary. Your teacher sees everything it does.':
-    'Może robić z Tobą ćwiczenia, sprawdzać odpowiedzi, przygotowywać dodatkowe zadania i rozwijać Twoje słownictwo. Nauczyciel widzi wszystko, co robi.',
+  'It can do your exercises with you, check your answers, make new exercises on anything you want to practise and build your vocabulary. Your teacher sees everything it does.':
+    'Może robić z Tobą ćwiczenia, sprawdzać odpowiedzi, przygotowywać nowe ćwiczenia z tego, co chcesz poćwiczyć, i rozwijać Twoje słownictwo. Nauczyciel widzi wszystko, co robi.',
   'Keep this key private.': 'Nie udostępniaj tego klucza.',
   'Anyone who has it can open your profile, see your answers and act as you. Paste it only into agents you trust. If you think it has leaked, reset it: the old key stops working at once.':
     'Każdy, kto go ma, może otworzyć Twój profil, zobaczyć Twoje odpowiedzi i działać w Twoim imieniu. Wklejaj go tylko zaufanym agentom. Jeśli myślisz, że wyciekł, zresetuj go: stary klucz od razu przestanie działać.',

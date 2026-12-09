@@ -59,7 +59,7 @@ export function AgentKeyCard() {
       <p className="small" style={{ margin: 0 }}>
         {t('The agent follows')} <a href={links.studentGuideUrl}>{t('the full instructions for agents')}</a>.{' '}
         {t(
-          'It can do your exercises with you, check your answers, make extra practice and build your vocabulary. Your teacher sees everything it does.',
+          'It can do your exercises with you, check your answers, make new exercises on anything you want to practise and build your vocabulary. Your teacher sees everything it does.',
         )}
       </p>
       <div className="hint-box">
