@@ -74,7 +74,7 @@ function Header({ teacher, name }: { teacher: boolean; name: string }) {
     <header className="header" ref={header}>
       <div className="header-inner">
         <NavLink to="/" className="brand" aria-label="Connect English Method: home">
-          <img src="/logo-mark.svg" alt="Connect English Method" width={39} height={42} />
+          <img src="/logo.svg" alt="Connect English Method" width={66} height={50} />
         </NavLink>
         <nav className={`nav${teacher ? ' collapsible' : ''}`} aria-label={t('Main')}>
           {teacher ? <TeacherLinks waiting={waiting} /> : <StudentLinks />}
