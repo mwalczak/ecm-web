@@ -91,7 +91,7 @@ code,
 }
 .brand img {
   display: block;
-  height: 36px;
+  height: 42px;
   width: auto;
 }
 .nav {
@@ -340,7 +340,7 @@ code,
     padding: 16px;
   }
   .brand img {
-    height: 32px;
+    height: 40px;
   }
   .nav {
     order: 3;
