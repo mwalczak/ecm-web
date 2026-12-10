@@ -6,7 +6,6 @@ import { AgentKeyCard } from '../components/AgentKeyCard';
 import { useToast } from '../components/Toast';
 import { LevelBadge, Loaded, PageHead } from '../components/ui';
 import { useMe } from '../session';
-import { LanguageSwitch } from '../components/LanguageSwitch';
 import { t } from '../i18n';
 
 export function ProfilePage() {
@@ -22,13 +21,6 @@ export function ProfilePage() {
       <div className="grid-2">
         {me?.role === 'student' ? (
           <div className="stack">
-            <section className="card stack" style={{ gap: 10 }}>
-              <h3>{t('Language')}</h3>
-              <p className="muted small" style={{ margin: 0 }}>
-                {t('The language of menus and buttons. Exercises stay in English.')}
-              </p>
-              <LanguageSwitch save />
-            </section>
             <Loaded query={student}>{(s) => <StudentProfile student={s} />}</Loaded>
           </div>
         ) : (

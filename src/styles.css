@@ -208,7 +208,6 @@ code,
 
 .menu-toggle {
   display: none;
-  margin-left: auto;
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
@@ -272,20 +271,75 @@ code,
   box-shadow: inset 3px 0 0 var(--red);
 }
 .menu-account {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  display: grid;
+  gap: 10px;
   margin-top: 8px;
-  padding-top: 8px;
+  padding-top: 10px;
   border-top: 1px solid var(--line);
 }
-.menu-account a {
-  font-weight: 600;
-  font-size: 0.95rem;
+.menu .menu-account .menu-profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
-.menu-account .link-btn {
-  padding: 12px;
+.menu-account .menu-profile > span:last-child {
+  display: grid;
+  min-width: 0;
+}
+.menu .menu-profile .hint {
+  margin: 0;
+}
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--blue);
+  color: #fff;
+  font-weight: 800;
+}
+.menu-account .btn {
+  width: 100%;
+}
+
+/* Interface language: two small flags; the current one in full colour. */
+.flags {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+.header-inner .flags {
+  margin-left: auto;
+}
+.flag {
+  display: grid;
+  place-items: center;
+  padding: 5px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+}
+.flag svg {
+  display: block;
+  width: 26px;
+  height: 17px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgb(20 37 58 / 18%);
+  opacity: 0.55;
+  transition: opacity 0.15s;
+}
+.flag:hover svg {
+  opacity: 0.8;
+}
+.flag[aria-pressed='true'] {
+  border-color: var(--line);
+  background: var(--blue-tint);
+}
+.flag[aria-pressed='true'] svg {
+  opacity: 1;
 }
 
 /* Teachers have seven pages: below 1024px they go behind the Menu button (students' three tabs always fit). */
@@ -348,11 +402,19 @@ code,
     gap: 0;
     justify-content: space-between;
   }
-  /* Students keep their five tabs on phones: tighter, so they fit. */
-  .nav:not(.collapsible) a {
-    padding: 8px 4px;
-    font-size: 0.88rem;
+  /* Students keep their five tabs on phones: equal columns whose text shrinks with the screen, so they fit even
+     with large system fonts. */
+  .nav:not(.collapsible) {
+    display: grid;
+    grid-template-columns: repeat(5, auto);
+    justify-content: space-between;
+    overflow: visible;
   }
+  .nav:not(.collapsible) a {
+    padding: 8px 2px;
+    font-size: min(0.88rem, 3.5vw);
+  }
+
   .nav a.active::after {
     bottom: 0;
     left: 8px;

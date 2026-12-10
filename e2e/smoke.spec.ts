@@ -241,12 +241,13 @@ test('a student switches the app to Polish, and it stays Polish after signing in
   const { key } = await call(request, 'POST', `/v1/students/${s.id}/keys`, teacherKey, {});
 
   await signIn(page, key);
-  await page.goto('/profile');
+  // The flags in the menu bar, on every page.
   await page.getByRole('button', { name: 'Polski' }).click();
-  await expect(page.getByRole('heading', { name: 'Profil' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Polski' })).toHaveAttribute('aria-pressed', 'true');
-  await page.goto('/');
   await expect(page.getByRole('heading', { name: `Cześć, Kasia!` })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Polski' })).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(async () => (await call(request, 'GET', '/v1/me', key)).ui_language).toBe('pl');
+  await page.goto('/profile');
+  await expect(page.getByRole('heading', { name: 'Profil' })).toBeVisible();
   expect((await call(request, 'GET', '/v1/me', key)).ui_language).toBe('pl');
 
   // On another device (a fresh browser) the account's language applies once signed in.
@@ -259,6 +260,7 @@ test('a student switches the app to Polish, and it stays Polish after signing in
   await page.goto('/profile');
   await page.getByRole('button', { name: 'English' }).click();
   await expect(page.getByRole('heading', { name: 'Profile' })).toBeVisible();
+  await expect.poll(async () => (await call(request, 'GET', '/v1/me', key)).ui_language).toBe('en');
 });
 
 test('a student adds key words from a reading to their vocabulary and practises them', async ({

@@ -1,3 +1,4 @@
+import { LanguageSwitch } from './LanguageSwitch';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
@@ -80,6 +81,7 @@ function Header({ teacher, name }: { teacher: boolean; name: string }) {
           {teacher ? <TeacherLinks waiting={waiting} /> : <StudentLinks />}
         </nav>
         {teacher && <SettingsMenu />}
+        <LanguageSwitch save />
         <div className="who">
           <NavLink to="/profile">{name}</NavLink>
           <button className="link-btn" onClick={() => void signOut()}>
@@ -106,8 +108,16 @@ function Header({ teacher, name }: { teacher: boolean; name: string }) {
             </>
           )}
           <div className="menu-account">
-            <NavLink to="/profile">{t('{name}: profile and keys', { name })}</NavLink>
-            <button className="link-btn" onClick={() => void signOut()}>
+            <NavLink to="/profile" className="menu-profile">
+              <span className="avatar" aria-hidden="true">
+                {(name.trim()[0] ?? '?').toUpperCase()}
+              </span>
+              <span>
+                {name}
+                <span className="hint">{teacher ? 'Profile and API keys' : t('Profile and AI agent')}</span>
+              </span>
+            </NavLink>
+            <button className="btn ghost" onClick={() => void signOut()}>
               {t('Sign out')}
             </button>
           </div>

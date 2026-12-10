@@ -27,7 +27,7 @@ export const PL: Record<string, string | [string, string, string]> = {
   Menu: 'Menu',
   'Sign out': 'Wyloguj się',
   Profile: 'Profil',
-  '{name}: profile and keys': '{name}: profil i klucze',
+  'Profile and AI agent': 'Profil i agent AI',
   'My lessons': 'Moje lekcje',
   Lessons: 'Lekcje',
   Progress: 'Postępy',
@@ -137,8 +137,6 @@ export const PL: Record<string, string | [string, string, string]> = {
   'Mark as read': 'Oznacz jako przeczytane',
 
   // Profile
-  'The language of menus and buttons. Exercises stay in English.':
-    'Język menu i przycisków. Ćwiczenia zostają po angielsku.',
   'About you': 'O tobie',
   Name: 'Imię i nazwisko',
   'Native language': 'Język ojczysty',
