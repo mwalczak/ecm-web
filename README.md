@@ -20,6 +20,7 @@ dobre-mleko-web.
 | `/attempts/:id` | Grading open answers, overriding automatic grades, comments | The result: what was right, the right answers, why, notes for their language |
 | `/review` | Attempts waiting for review | |
 | `/progress` | | Progress per category and skill, and all mistakes |
+| `/flashcards` | The same trainings, plus adding cards (pasted as a list) and removing them | Trainings put together from topics, levels, new/due/difficult cards, a way to answer and a side to start with; saved to start again |
 | `/profile` | API keys for AI agents | Name, native language, goals; API keys for their own agent |
 
 People sign in with Google when the API has `GOOGLE_CLIENT_ID` set (the page asks `/api/v1/auth/config`); someone new

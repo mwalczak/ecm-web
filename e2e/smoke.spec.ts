@@ -484,3 +484,86 @@ test('a student copies the agent prompt with their key, and resets the key', asy
   await page.reload();
   await expect(prompt).toContainText('Authorization: Bearer ecm_u_');
 });
+
+test('a student puts a flashcard training together, does it and saves it', async ({ page, request }, info) => {
+  test.skip(!teacherKey, 'set TEACHER_KEY');
+  const tag = `${run}-${info.project.name}`;
+  const topic = `Travel ${tag}`;
+  const student = await call(request, 'POST', '/v1/students', teacherKey, {
+    email: `cards-${tag}@example.com`,
+    name: 'Ola',
+    send_key: false,
+  });
+  const { key } = await call(request, 'POST', `/v1/students/${student.id}/keys`, teacherKey, {});
+
+  // The teacher pastes a list of cards.
+  await signIn(page, teacherKey);
+  await openMenu(page);
+  await page.getByRole('link', { name: 'Flashcards' }).first().click();
+  await page.getByLabel('Topic', { exact: true }).fill(topic);
+  await page.getByRole('combobox', { name: /^Level/ }).selectOption('B1');
+  await page
+    .getByRole('textbox', { name: /^Cards/ })
+    .fill('ticket | bilet; mandat | I lost my ticket.\ndelay\topóźnienie\ngate | bramka\nluggage | bagaż');
+  await page.getByRole('button', { name: 'Add 4 cards' }).click();
+  await expect(page.getByText('4 added')).toBeVisible();
+  await info.attach('teacher-cards', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
+  await openMenu(page);
+  await page.getByRole('button', { name: 'Sign out' }).click();
+
+  // The student types the English for two of them, one wrong: it comes back until it is right.
+  await signIn(page, key);
+  await page.getByRole('link', { name: 'Flashcards' }).click();
+  await page.getByRole('checkbox', { name: topic }).check();
+  await page.getByRole('radio', { name: 'New to me 4' }).check();
+  await page.getByRole('radio', { name: 'Type the answer' }).check();
+  await page.getByRole('radio', { name: 'Translation first' }).check();
+  await page.getByLabel('How many cards at most').fill('2');
+  await page.getByRole('button', { name: 'Save this training' }).click();
+  await page.getByLabel('Training name').fill('Before my trip');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Before my trip')).toBeVisible();
+  await info.attach('student-builder', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
+  await page.getByRole('button', { name: 'Start: 2 cards' }).click();
+  const english: Record<string, string> = {
+    'bilet; mandat': 'Ticket',
+    opóźnienie: 'a delay',
+    bramka: 'gate',
+    bagaż: 'luggage',
+  };
+  await page.getByLabel('Your answer').fill('no idea');
+  await page.getByRole('button', { name: 'Check' }).click();
+  await expect(page.getByText('Wrong')).toBeVisible();
+  await page.getByRole('button', { name: 'Next' }).click();
+  for (let i = 0; i < 2; i++) {
+    const asked = await page.locator('.flashcard .word').innerText();
+    await page.getByLabel('Your answer').fill(english[asked]!);
+    await page.getByRole('button', { name: 'Check' }).click();
+    await expect(page.getByText('Correct')).toBeVisible();
+    await page.getByRole('button', { name: 'Next' }).click();
+  }
+  await expect(page.getByText('Known at the first try: 1 of 2.')).toBeVisible();
+  await page.getByRole('button', { name: 'Back to flashcards' }).click();
+
+  // Progress shows in the choices. Then the same topic by choosing, and by turning cards over.
+  await expect(page.getByRole('radio', { name: 'New to me 2' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Difficult for me 1' })).toBeVisible();
+  await page.getByRole('radio', { name: 'Difficult for me 1' }).check();
+  await page.getByRole('radio', { name: 'Choose the answer' }).check();
+  await page.getByRole('radio', { name: 'English first' }).check();
+  await page.getByRole('button', { name: 'Start: 1 card' }).click();
+  await expect(page.locator('.flashcard-options .option')).toHaveCount(4);
+  const asked = await page.locator('.flashcard .word').innerText();
+  const answer = Object.keys(english).find((k) => english[k]!.toLowerCase().replace(/^a /, '') === asked)!;
+  await page.getByRole('button', { name: answer, exact: true }).click();
+  await expect(page.getByText('Correct')).toBeVisible();
+  await info.attach('student-choose', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Back to flashcards' }).click();
+
+  // The saved training is still there after a reload.
+  await page.reload();
+  await expect(page.getByText('Before my trip')).toBeVisible();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.getByText('0 of 2 done')).toBeVisible();
+});

@@ -342,7 +342,7 @@ code,
   opacity: 1;
 }
 
-/* Teachers have seven pages: below 1024px they go behind the Menu button (students' three tabs always fit). */
+/* Teachers have more pages: below 1024px they go behind the Menu button (students' six tabs always fit). */
 @media (max-width: 1023px) {
   .nav.collapsible,
   .header-inner:has(.nav.collapsible) .who,
@@ -402,11 +402,11 @@ code,
     gap: 0;
     justify-content: space-between;
   }
-  /* Students keep their five tabs on phones: equal columns whose text shrinks with the screen, so they fit even
+  /* Students keep their six tabs on phones: equal columns whose text shrinks with the screen, so they fit even
      with large system fonts. */
   .nav:not(.collapsible) {
     display: grid;
-    grid-template-columns: repeat(5, auto);
+    grid-template-columns: repeat(6, auto);
     justify-content: space-between;
     overflow: visible;
   }
@@ -1241,6 +1241,59 @@ table.table {
 .flashcard .meaning {
   font-size: 1.15rem;
   margin: 0;
+}
+.flashcard-options {
+  width: min(480px, 100%);
+}
+.flashcard-options .option {
+  justify-content: center;
+  text-align: center;
+}
+.flashcard-options .option:disabled {
+  cursor: default;
+}
+.flashcard-options .option.right {
+  border-color: var(--green);
+  background: var(--green-tint);
+}
+.flashcard-options .option.wrong {
+  border-color: var(--red);
+  background: var(--red-tint);
+}
+.flashcard-type {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  width: min(420px, 100%);
+}
+.flashcard-type input {
+  text-align: center;
+}
+
+/* Putting a training together: groups of choices */
+.choices {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.choices legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.choices .hint {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+.choices-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 260px;
+  overflow-y: auto;
 }
 .passage-wrap {
   position: relative;

@@ -49,7 +49,7 @@ function useWaiting(enabled: boolean): number {
 
 /**
  * On wide screens: logo, the menu as tabs, the user and "Sign out". On phones the user and "Sign out" move into a
- * menu; teachers' seven pages too, while students keep their three tabs.
+ * menu; teachers' pages too, while students keep their six tabs.
  */
 function Header({ teacher, name }: { teacher: boolean; name: string }) {
   const waiting = useWaiting(teacher);
@@ -135,6 +135,7 @@ function TeacherLinks({ waiting }: { waiting: number }) {
       </NavLink>
       <NavLink to="/students">Students</NavLink>
       <NavLink to="/exercises">Exercises</NavLink>
+      <NavLink to="/flashcards">Flashcards</NavLink>
       <NavLink to="/links">Links</NavLink>
       <NavLink to="/review">Review{waiting > 0 && <span className="count">{waiting}</span>}</NavLink>
     </>
@@ -207,6 +208,7 @@ function StudentLinks() {
       <NavLink to="/progress">{t('Progress')}</NavLink>
       <NavLink to="/exercises">{t('Exercises')}</NavLink>
       <NavLink to="/vocabulary">{t('Vocabulary')}</NavLink>
+      <NavLink to="/flashcards">{t('Flashcards')}</NavLink>
       <NavLink to="/links">{t('Links')}</NavLink>
     </>
   );

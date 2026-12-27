@@ -325,6 +325,155 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/flashcards': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List flash cards.
+     * @description By topic, then alphabetically, with how well the caller knows each.
+     */
+    get: operations['listFlashcards'];
+    put?: never;
+    /**
+     * Add flash cards.
+     * @description Teachers only. A card with the same topic and front (ignoring case) is updated instead, keeping everyone's
+     *     progress, so the same list can be sent again. All cards are added, or none if one is invalid.
+     */
+    post: operations['addFlashcards'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/flashcards/draw': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Draw the cards for a training.
+     * @description Picks up to `count` cards that fit the settings, at random. Nothing is recorded until the cards are reviewed with
+     *     `POST /v1/flashcards/{id}/reviews`.
+     */
+    post: operations['drawFlashcards'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/flashcards/topics': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the topics of flash cards.
+     * @description One entry per topic and level, so the counts of any choice of topics and levels can be added up.
+     */
+    get: operations['listFlashcardTopics'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/flashcards/trainings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List your saved trainings, by name. */
+    get: operations['listTrainings'];
+    put?: never;
+    /**
+     * Save a training.
+     * @description For the caller only. Saving under a name already used (ignoring case) replaces that training.
+     */
+    post: operations['saveTraining'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/flashcards/trainings/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete one of your saved trainings. */
+    delete: operations['deleteTraining'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/flashcards/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete a flash card.
+     * @description Teachers only. Everyone's progress on it goes too.
+     */
+    delete: operations['deleteFlashcard'];
+    options?: never;
+    head?: never;
+    /**
+     * Update a flash card.
+     * @description Teachers only. Everyone's progress on it is kept.
+     */
+    patch: operations['updateFlashcard'];
+    trace?: never;
+  };
+  '/v1/flashcards/{id}/reviews': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Record practising a flash card.
+     * @description Counts for the caller only. Remembered: the card moves up a stage and is due again after 1, 3, 7, 14, then 30
+     *     days. Forgotten: back to stage 0, due again tomorrow.
+     */
+    post: operations['reviewFlashcard'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/groups': {
     parameters: {
       query?: never;
@@ -857,6 +1006,10 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    AddFlashcards: {
+      /** @description 1 to 1000 cards. */
+      cards: components['schemas']['FlashcardInput'][];
+    };
     AddMembers: {
       student_ids: string[];
     };
@@ -872,6 +1025,11 @@ export interface components {
       meaning?: string | null;
       /** @example reluctant */
       word: string;
+    };
+    AddedFlashcards: {
+      created: number;
+      /** @description Cards that were already there (same topic and front) and now have the new content. */
+      updated: number;
     };
     AgentKey: components['schemas']['ApiKey'] & {
       /** @description The key to give AI agents. `null` if it can't be shown any more (the server's secret changed): reset it. */
@@ -1000,6 +1158,11 @@ export interface components {
       /** @description The OAuth client ID to give Google Identity Services, or `null` when sign-in with Google is off. */
       google_client_id?: string | null;
     };
+    /**
+     * @description Which cards of the chosen topics and levels to practise.
+     * @enum {string}
+     */
+    CardChoice: 'all' | 'new' | 'due' | 'hard';
     /** @description A node of the category tree. */
     Category: {
       /** @description Subcategories, in tree listings. */
@@ -1200,6 +1363,18 @@ export interface components {
       due_on?: string | null;
       note?: string | null;
     };
+    /**
+     * @description Which side is the question.
+     * @enum {string}
+     */
+    Direction: 'front' | 'back' | 'mixed';
+    /** @description The cards for one training, in random order. */
+    Draw: {
+      /** @description Empty when no card fits the settings. */
+      cards: components['schemas']['Flashcard'][];
+      /** @description Up to 30 other cards from the same topics and levels: wrong options for `choose`. */
+      others: components['schemas']['Flashcard'][];
+    };
     /** @description An answer the student later rewrote. */
     EarlierTry: {
       /**
@@ -1302,6 +1477,94 @@ export interface components {
       level_max?: components['schemas']['Level'] | null;
       slug?: string | null;
       title: string;
+    };
+    /** @description A flash card, with how well the caller knows it. */
+    Flashcard: {
+      /**
+       * @description The other side: a translation or an explanation.
+       * @example karta pokładowa
+       */
+      back: string;
+      /** Format: date-time */
+      created_at: string;
+      /**
+       * Format: date
+       * @description When the caller should practise it next; `null` if never practised.
+       */
+      due_on?: string | null;
+      /** @description An English sentence using it. */
+      example?: string | null;
+      /**
+       * @description The English side.
+       * @example boarding pass
+       */
+      front: string;
+      /** Format: uuid */
+      id: string;
+      /** Format: int32 */
+      lapses: number;
+      level?: components['schemas']['Level'] | null;
+      /**
+       * Format: int32
+       * @description Times the caller practised it, and times they forgot it.
+       */
+      reviews: number;
+      /**
+       * Format: int32
+       * @description How well the caller knows it: 0 (just forgotten) to 5 (well known); `null` if never practised.
+       */
+      stage?: number | null;
+      /** @example Travel */
+      topic: string;
+      /** Format: date-time */
+      updated_at: string;
+    };
+    FlashcardInput: {
+      /**
+       * @description The other side, at most 300 characters. Separate equally good answers with `;` or `/`: when typing, either
+       *     is accepted.
+       * @example karta pokładowa
+       */
+      back: string;
+      /** @description An English sentence using it, at most 500 characters. */
+      example?: string | null;
+      /**
+       * @description The English side, at most 300 characters.
+       * @example boarding pass
+       */
+      front: string;
+      level?: components['schemas']['Level'] | null;
+      /**
+       * @description At most 60 characters.
+       * @example Travel
+       */
+      topic: string;
+    };
+    FlashcardReview: {
+      /** @description Whether the caller knew the card. */
+      remembered: boolean;
+    };
+    /** @description How many cards a topic has at one level, and how many of them the caller has yet to learn. */
+    FlashcardTopic: {
+      /** Format: int64 */
+      cards: number;
+      /**
+       * Format: int64
+       * @description Practised before and due again today or earlier.
+       */
+      due: number;
+      /**
+       * Format: int64
+       * @description Forgotten at least once and not yet well known.
+       */
+      hard: number;
+      level?: components['schemas']['Level'] | null;
+      /**
+       * Format: int64
+       * @description Never practised by the caller.
+       */
+      new: number;
+      topic: string;
     };
     GivenAnswer: {
       /**
@@ -1626,6 +1889,51 @@ export interface components {
       next_offset?: number | null;
     };
     /** @description A page of results. `next_offset` is set when there may be more. */
+    Page_Flashcard: {
+      items: {
+        /**
+         * @description The other side: a translation or an explanation.
+         * @example karta pokładowa
+         */
+        back: string;
+        /** Format: date-time */
+        created_at: string;
+        /**
+         * Format: date
+         * @description When the caller should practise it next; `null` if never practised.
+         */
+        due_on?: string | null;
+        /** @description An English sentence using it. */
+        example?: string | null;
+        /**
+         * @description The English side.
+         * @example boarding pass
+         */
+        front: string;
+        /** Format: uuid */
+        id: string;
+        /** Format: int32 */
+        lapses: number;
+        level?: components['schemas']['Level'] | null;
+        /**
+         * Format: int32
+         * @description Times the caller practised it, and times they forgot it.
+         */
+        reviews: number;
+        /**
+         * Format: int32
+         * @description How well the caller knows it: 0 (just forgotten) to 5 (well known); `null` if never practised.
+         */
+        stage?: number | null;
+        /** @example Travel */
+        topic: string;
+        /** Format: date-time */
+        updated_at: string;
+      }[];
+      /** Format: int64 */
+      next_offset?: number | null;
+    };
+    /** @description A page of results. `next_offset` is set when there may be more. */
     Page_Mistake: {
       items: {
         /** Format: date-time */
@@ -1740,6 +2048,11 @@ export interface components {
     };
     /** @enum {string} */
     Role: 'teacher' | 'student';
+    SaveTraining: {
+      /** @description At most 60 characters. */
+      name: string;
+      settings: components['schemas']['TrainingSettings'];
+    };
     Score: {
       /** Format: int64 */
       correct: number;
@@ -1831,6 +2144,38 @@ export interface components {
       id: string;
       name?: string | null;
     };
+    /** @description A training the caller saved. */
+    Training: {
+      /** Format: date-time */
+      created_at: string;
+      /** Format: uuid */
+      id: string;
+      /** @example Travel, 10 minutes */
+      name: string;
+      settings: components['schemas']['TrainingSettings'];
+      /** Format: date-time */
+      updated_at: string;
+    };
+    /**
+     * @description How to answer.
+     * @enum {string}
+     */
+    TrainingMode: 'flip' | 'choose' | 'type';
+    /** @description What a training is made of. */
+    TrainingSettings: {
+      cards?: components['schemas']['CardChoice'];
+      /**
+       * Format: int64
+       * @description How many cards at most, 1 to 100.
+       */
+      count?: number;
+      direction?: components['schemas']['Direction'];
+      /** @description Levels to take cards from; empty for all, including cards without a level. */
+      levels?: components['schemas']['Level'][];
+      mode?: components['schemas']['TrainingMode'];
+      /** @description Topics to take cards from; empty for all. */
+      topics?: string[];
+    };
     UpdateAssignment: {
       /**
        * Format: date
@@ -1876,6 +2221,14 @@ export interface components {
       title?: string | null;
       /** @description Replaces the word bank; `[]` removes it. */
       word_bank?: string[] | null;
+    };
+    UpdateFlashcard: {
+      back?: string | null;
+      /** @description An empty string clears it. */
+      example?: string | null;
+      front?: string | null;
+      level?: components['schemas']['Level'] | null;
+      topic?: string | null;
     };
     UpdateGroup: {
       /** @description An empty string clears it. */
@@ -3340,6 +3693,527 @@ export interface operations {
       };
       /** @description Forbidden */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
+  listFlashcards: {
+    parameters: {
+      query?: {
+        /** @description Only this topic (ignoring case). */
+        topic?: string;
+        level?: components['schemas']['Level'];
+        /** @description Part of either side. */
+        q?: string;
+        /** @description 1 to 200, default 50. */
+        limit?: number;
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Page_Flashcard'];
+        };
+      };
+      /** @description Missing or invalid API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
+  addFlashcards: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AddFlashcards'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AddedFlashcards'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Missing or invalid API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
+  drawFlashcards: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TrainingSettings'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Draw'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Missing or invalid API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
+  listFlashcardTopics: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FlashcardTopic'][];
+        };
+      };
+      /** @description Missing or invalid API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
+  listTrainings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Training'][];
+        };
+      };
+      /** @description Missing or invalid API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
+  saveTraining: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveTraining'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Training'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Missing or invalid API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
+  deleteTraining: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
+  deleteFlashcard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
+  updateFlashcard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateFlashcard'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Flashcard'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Missing or invalid API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description The topic already has a card with this front */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+      /** @description Too many requests for this key (`RATE_LIMIT_PER_MINUTE`); retry after `Retry-After` seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorBody'];
+        };
+      };
+    };
+  };
+  reviewFlashcard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FlashcardReview'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Flashcard'];
+        };
+      };
+      /** @description Missing or invalid API key */
+      401: {
         headers: {
           [name: string]: unknown;
         };
