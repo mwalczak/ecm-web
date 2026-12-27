@@ -16,6 +16,8 @@
   --bg: #f5f7fa;
   --surface: #ffffff;
   --radius: 12px;
+  /* Height of students' bar at the bottom of small screens. */
+  --tabbar: calc(64px + env(safe-area-inset-bottom, 0px));
   --shadow: 0 1px 2px rgb(20 37 58 / 6%), 0 4px 16px rgb(20 37 58 / 5%);
   --font: 'Nunito Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   color-scheme: light;
@@ -304,6 +306,67 @@ code,
   width: 100%;
 }
 
+/* Students' menu on small screens: a bar at the bottom, within reach of the thumb; Menu opens above it. */
+.icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tabbar {
+  display: none;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  height: var(--tabbar);
+  padding: 0 4px env(safe-area-inset-bottom, 0px);
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -4px 16px rgb(20 37 58 / 6%);
+}
+.tabbar a,
+.tabbar button {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 3px;
+  padding: 0 2px;
+  border: 0;
+  border-top: 3px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: 700 min(0.75rem, 3.2vw) / 1.2 var(--font);
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.tabbar span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tabbar .active {
+  color: var(--blue);
+  border-top-color: var(--red);
+}
+.menu.sheet {
+  position: fixed;
+  top: auto;
+  bottom: var(--tabbar);
+  max-height: calc(100dvh - var(--tabbar) - 70px);
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -16px 32px rgb(20 37 58 / 14%);
+}
+
 /* Interface language: two small flags; the current one in full colour. */
 .flags {
   display: flex;
@@ -342,7 +405,7 @@ code,
   opacity: 1;
 }
 
-/* Teachers have more pages: below 1024px they go behind the Menu button (students' six tabs always fit). */
+/* Below 1024px the tabs give way: to the Menu button for teachers, to the bar at the bottom for students. */
 @media (max-width: 1023px) {
   .nav.collapsible,
   .header-inner:has(.nav.collapsible) .who,
@@ -352,26 +415,27 @@ code,
   .header-inner:has(.nav.collapsible) .menu-toggle {
     display: inline-flex;
   }
+  .tabbar {
+    display: grid;
+  }
+  /* Room for the bar below the page, and above it for what sticks to the bottom. */
+  body:has(.tabbar) {
+    padding-bottom: var(--tabbar);
+  }
+  body:has(.tabbar) .submit-bar {
+    bottom: var(--tabbar);
+  }
+  body:has(.tabbar) .toast {
+    bottom: calc(var(--tabbar) + 16px);
+  }
 }
 
-.show-sm {
-  display: none;
-}
 @media (max-width: 720px) {
   .header-inner {
     flex-wrap: wrap;
     gap: 8px 16px;
-    padding: 8px 16px 0;
+    padding: 8px 16px;
     min-height: 58px;
-  }
-  .who {
-    display: none;
-  }
-  .menu-toggle {
-    display: inline-flex;
-  }
-  .header-inner:has(.nav.collapsible) {
-    padding-bottom: 8px;
   }
   /* Bigger tap targets. */
   .btn {
@@ -381,12 +445,6 @@ code,
     min-height: 34px;
     padding: 6px 12px;
   }
-  .hide-sm {
-    display: none;
-  }
-  .show-sm {
-    display: inline;
-  }
   h1 {
     font-size: 1.5rem;
   }
@@ -395,37 +453,6 @@ code,
   }
   .brand img {
     height: 48px;
-  }
-  .nav {
-    order: 3;
-    flex-basis: 100%;
-    gap: 0;
-    justify-content: space-between;
-  }
-  /* Students keep their six tabs on phones: equal columns whose text shrinks with the screen, so they fit even
-     with large system fonts. */
-  .nav:not(.collapsible) {
-    display: grid;
-    grid-template-columns: repeat(6, auto);
-    justify-content: space-between;
-    overflow: visible;
-  }
-  .nav:not(.collapsible) a {
-    padding: 8px 2px;
-    font-size: min(0.88rem, 3.5vw);
-  }
-
-  .nav a.active::after {
-    bottom: 0;
-    left: 8px;
-    right: 8px;
-  }
-  .nav {
-    gap: 0;
-  }
-  .nav a {
-    padding: 8px;
-    font-size: 0.95rem;
   }
   .main {
     padding: 20px 16px 48px;
@@ -1292,8 +1319,16 @@ table.table {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  max-height: 260px;
-  overflow-y: auto;
+}
+@media (max-width: 640px) {
+  .choices-list {
+    gap: 6px;
+  }
+  .choices .choice {
+    gap: 6px;
+    padding: 7px 10px;
+    font-size: 0.92rem;
+  }
 }
 .passage-wrap {
   position: relative;

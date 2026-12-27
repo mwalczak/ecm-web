@@ -48,8 +48,8 @@ function useWaiting(enabled: boolean): number {
 }
 
 /**
- * On wide screens: logo, the menu as tabs, the user and "Sign out". On phones the user and "Sign out" move into a
- * menu; teachers' pages too, while students keep their six tabs.
+ * On wide screens: logo, the menu as tabs, the user and "Sign out". On small ones teachers get a Menu button in the
+ * header, and students a bar at the bottom with the pages they use most and a Menu for the rest.
  */
 function Header({ teacher, name }: { teacher: boolean; name: string }) {
   const waiting = useWaiting(teacher);
@@ -77,7 +77,7 @@ function Header({ teacher, name }: { teacher: boolean; name: string }) {
         <NavLink to="/" className="brand" aria-label="Connect English Method: home">
           <img src="/logo.svg" alt="Connect English Method" width={66} height={50} />
         </NavLink>
-        <nav className={`nav${teacher ? ' collapsible' : ''}`} aria-label={t('Main')}>
+        <nav className="nav collapsible" aria-label={t('Main')}>
           {teacher ? <TeacherLinks waiting={waiting} /> : <StudentLinks />}
         </nav>
         {teacher && <SettingsMenu />}
@@ -88,16 +88,28 @@ function Header({ teacher, name }: { teacher: boolean; name: string }) {
             {t('Sign out')}
           </button>
         </div>
-        <button className="menu-toggle" aria-expanded={open} aria-controls="menu" onClick={() => setOpen((o) => !o)}>
-          {teacher && waiting > 0 && !open && <span className="count">{waiting}</span>}
-          <span className="menu-icon" aria-hidden="true">
-            {open ? '✕' : '☰'}
-          </span>
-          {t('Menu')}
-        </button>
+        {teacher && (
+          <button className="menu-toggle" aria-expanded={open} aria-controls="menu" onClick={() => setOpen((o) => !o)}>
+            {waiting > 0 && !open && <span className="count">{waiting}</span>}
+            <span className="menu-icon" aria-hidden="true">
+              {open ? '✕' : '☰'}
+            </span>
+            {t('Menu')}
+          </button>
+        )}
       </div>
       {open && (
-        <nav id="menu" className="menu" aria-label={t('Menu')}>
+        <nav id="menu" className={`menu${teacher ? '' : ' sheet'}`} aria-label={t('Menu')}>
+          {!teacher && (
+            <>
+              <NavLink to="/progress">
+                <Icon name="progress" /> {t('Progress')}
+              </NavLink>
+              <NavLink to="/links">
+                <Icon name="links" /> {t('Links')}
+              </NavLink>
+            </>
+          )}
           {teacher && (
             <>
               <TeacherLinks waiting={waiting} />
@@ -123,7 +135,57 @@ function Header({ teacher, name }: { teacher: boolean; name: string }) {
           </div>
         </nav>
       )}
+      {!teacher && <TabBar open={open} onMenu={() => setOpen((o) => !o)} />}
     </header>
+  );
+}
+
+const ICONS = {
+  lessons: 'M3 11 12 4l9 7M5 10v10h14V10M10 20v-6h4v6',
+  exercises: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
+  flashcards: 'M7 8h13v12H7zM4 16V4h13',
+  vocabulary: 'M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14',
+  menu: 'M4 7h16M4 12h16M4 17h16',
+  close: 'M6 6l12 12M18 6 6 18',
+  progress: 'M4 20h16M7 16v-4M12 16V6M17 16v-7',
+  links: 'M10 14 20 4M14 4h6v6M18 14v6H4V6h6',
+};
+
+function Icon({ name }: { name: keyof typeof ICONS }) {
+  return (
+    <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d={ICONS[name]} />
+    </svg>
+  );
+}
+
+/** Students' menu on small screens: always four pages and Menu, so it fits in every language. */
+function TabBar({ open, onMenu }: { open: boolean; onMenu: () => void }) {
+  const { pathname } = useLocation();
+  const inMenu = ['/progress', '/links', '/profile'].some((p) => pathname.startsWith(p));
+  return (
+    <nav className="tabbar" aria-label={t('Main')}>
+      <NavLink to="/" end>
+        <Icon name="lessons" />
+        <span>{t('Lessons')}</span>
+      </NavLink>
+      <NavLink to="/exercises">
+        <Icon name="exercises" />
+        <span>{t('Exercises')}</span>
+      </NavLink>
+      <NavLink to="/flashcards">
+        <Icon name="flashcards" />
+        <span>{t('Flashcards')}</span>
+      </NavLink>
+      <NavLink to="/vocabulary">
+        <Icon name="vocabulary" />
+        <span>{t('Vocabulary')}</span>
+      </NavLink>
+      <button className={open || inMenu ? 'active' : ''} aria-expanded={open} aria-controls="menu" onClick={onMenu}>
+        <Icon name={open ? 'close' : 'menu'} />
+        <span>{t('Menu')}</span>
+      </button>
+    </nav>
   );
 }
 
@@ -202,8 +264,7 @@ function StudentLinks() {
   return (
     <>
       <NavLink to="/" end>
-        <span className="hide-sm">{t('My lessons')}</span>
-        <span className="show-sm">{t('Lessons')}</span>
+        {t('My lessons')}
       </NavLink>
       <NavLink to="/progress">{t('Progress')}</NavLink>
       <NavLink to="/exercises">{t('Exercises')}</NavLink>

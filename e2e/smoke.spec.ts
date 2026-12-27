@@ -24,7 +24,7 @@ async function signIn(page: Page, key: string, { expectOk = true } = {}) {
   if (expectOk) await page.locator('header').waitFor();
 }
 
-/** On phones the user's links, "Sign out" and teachers' pages are behind the Menu button. */
+/** On phones the user's links, "Sign out", teachers' pages and students' Progress and Links are behind Menu. */
 async function openMenu(page: Page) {
   await page.locator('header').waitFor();
   const toggle = page.getByRole('button', { name: /Menu/ });
@@ -102,6 +102,7 @@ test('a student answers an assigned exercise and the teacher reviews it', async 
   await expect(page.getByText('Wrong')).toBeVisible();
   await info.attach('student-result', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
 
+  await openMenu(page);
   await page.getByRole('link', { name: 'Progress' }).click();
   await expect(page.getByText('Mixed conditional', { exact: true }).first()).toBeVisible();
 
@@ -163,6 +164,7 @@ test('a teacher shares a link with one student, who sees it under Links', async 
   await openMenu(page);
   await page.getByRole('button', { name: 'Sign out' }).click();
   await signIn(page, ola.key);
+  await openMenu(page);
   await page.getByRole('link', { name: 'Links', exact: true }).click();
   await expect(page.getByRole('link', { name: `Podcast ${tag} ↗` })).toBeVisible();
   const card = page.locator('article', { hasText: `Podcast ${tag}` });
